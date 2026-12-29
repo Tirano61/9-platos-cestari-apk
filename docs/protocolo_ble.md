@@ -99,6 +99,9 @@ Los comandos del canal 1 no cambian. Los del canal 2 son los mismos con un `2`:
 |---|---|---|
 | Enviar cero | `AT+CERO\r\n` | `AT+CERO2\r\n` |
 | Pedir calibracion | `AT+CELDACFG?\r\n` | `AT+CELDACFG2?\r\n` |
+| Respuesta de calibracion | `AT+CELDACFG=...` | `AT+CELDACFG2=...` |
+
+La respuesta del canal 2 llega por la misma caracteristica que la del canal 1.
 
 Probado el 29/12/2026 desde la app: en un equipo de dos canales, `AT+CERO2` puso en cero solo la celda del canal 2 y
 `AT+CERO` solo la del canal 1; en uno de un canal, `AT+CERO` puso en cero su celda.
@@ -130,8 +133,8 @@ Un canal (`StOne-nuevo Ble`):
 No implementar nada de esta lista por suposicion:
 
 1. Comando para **enviar** la calibracion: formato, y como es para cada canal.
-2. Respuesta de calibracion del canal 2: si empieza con `AT+CELDACFG2=`, y si llega por la misma caracteristica Notify
-   que el peso.
+2. Por que caracteristica llega la respuesta de calibracion, la misma para los dos canales: `ABF1` (la del peso) o
+   `ABF2`. Se puede ver en un equipo real pidiendo la calibracion.
 3. Si al guardar la calibracion el equipo confirma, y si se reinicia y corta el BLE.
 4. Estabilidad del canal 2: confirmar que `estBalanza2` (observado) es definitivo y usa los mismos valores.
 5. `vbat`: si es una sola para los dos canales, y si esta en voltios entre 3,0 y 4,2 (se observo
