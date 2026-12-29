@@ -17,7 +17,7 @@ App Flutter (Android es el único target real) para pesar una tolva de 3 ejes de
 
 - Plato 1: enganche. Platos 2..9: 4 **juegos** de celdas izq/der (J1 = 2/3 … J4 = 8/9). Los juegos no corresponden a ejes.
 - Cálculos: peso y % de cada plato, subtotal y % de cada juego, lado izq (2+4+6+8) y lado der (3+5+7+9) con su % (`CalculosController`; la pantalla de pesaje ya no los muestra), y total. El enganche no suma a ningún lado.
-- Conexión **solo WiFi UDP**: cada plato emite datagramas a su puerto (8001..8009 por defecto). El cero se manda por TCP a la IP del plato. No hay reset hold. La conexión por BLE está en desarrollo ([docs/plan_ble.md](docs/plan_ble.md)); por ahora solo están la configuración guardada y el parser: no hay conexión ni pantalla.
+- Conexión **solo WiFi UDP**: cada plato emite datagramas a su puerto (8001..8009 por defecto). El cero se manda por TCP a la IP del plato. No hay reset hold. La conexión por BLE está en desarrollo ([docs/plan_ble.md](docs/plan_ble.md)); ya conecta y recibe, pero todavía no hay pantalla para elegirla ni vincular equipos, ni cero ni calibración por BLE.
 
 Identidad:
 
@@ -40,9 +40,9 @@ La app no va al Play Store. Nació como copia de "Cuatro Platos" y se reformó e
 
 - Flutter fijado con FVM: `3.41.6` (`.fvmrc`). Dart SDK `>=3.0.0`. VS Code usa `.fvm/flutter_sdk`.
 - `fvm` es un `.bat` (Pub cache): funciona desde PowerShell/cmd, no desde Git Bash. Desde Git Bash usar `.fvm/flutter_sdk/bin/flutter.bat`.
-- Android: AGP 8.11.1, Kotlin 2.2.20, `minifyEnabled true` en release, firma con `android/key.properties`. Permisos: `INTERNET` y `READ/WRITE_EXTERNAL_STORAGE` (exportación).
+- Android: AGP 8.11.1, Kotlin 2.2.20, `minifyEnabled true` en release, firma con `android/key.properties`. Permisos: `INTERNET`, `READ/WRITE_EXTERNAL_STORAGE` (exportación) y Bluetooth (`BLUETOOTH_SCAN` / `BLUETOOTH_CONNECT`; hasta Android 11, ubicación).
 - `android/key.properties` y `local.properties` están versionados en git (el primero con credenciales del keystore). No los toques ni los muestres salvo que se pida.
-- Dependencias principales: `get`, `udp`, `http`, `sqflite`, `shared_preferences`, `wakelock_plus`, `excel`, `share_plus`, `path_provider`, `permission_handler`, `intl`, `flutter_native_splash`.
+- Dependencias principales: `get`, `udp`, `http`, `sqflite`, `shared_preferences`, `wakelock_plus`, `excel`, `share_plus`, `path_provider`, `permission_handler`, `flutter_blue_plus` (1.x, la 2.x cambió de licencia), `device_info_plus`, `intl`, `flutter_native_splash`.
 
 ```powershell
 fvm flutter pub get
@@ -80,9 +80,9 @@ lib/Theme/theme.dart               ThemePlatos.cn (errorColor / positiveColor de
 lib/Controllers/
   config_controller.dart           Lista de RxString con los puertos: puerto(n) / setPuerto(n, v) /
                                    setPuertos(lista), cantidadPlatos. Rx tipoConexion y equiposBle;
-                                   setConfig(ConfigModel) copia todo.
+                                   setConfig(ConfigModel) copia todo. direccionBle(equipo): MAC o null.
   peso_controller.dart             PesoController(plato: n), uno por plato. Recibe de una FuentePeso
-                                   (por defecto FuenteUdp; los tests inyectan fuente), actualiza
+                                   (por defecto FuenteConfigurada; los tests inyectan fuente), actualiza
                                    pesoModel (RecibirPesoModel), timer de 1 s que marca desconexion a
                                    los 5 s sin datos y reabre el socket si hace falta. Registro de
                                    max/min: iniciarRegistro() / detenerRegistro() (devuelve el
@@ -111,7 +111,16 @@ lib/domain/ports/fuente_peso.dart  FuentePeso: de donde llegan las lecturas de u
 lib/data/udp/fuente_udp.dart       FuenteUdp: FuentePeso por WiFi UDP; abre el puerto del plato y parsea.
 lib/data/udp/udp_scale_parser.dart Parsea el datagrama "ADC = peso,estable,x,tension" -> ScaleReading.
 lib/data/ble/ble_scale_parser.dart Parsea el JSON de peso BLE -> Map canal (1, 2) -> ScaleReading, solo los
-                                   canales con peso valido. Todavia no lo usa nadie (paso 4 de plan_ble).
+                                   canales con peso valido.
+lib/data/ble/servicio_ble.dart     ServicioBle.instancia: una conexion por equipo, compartida por sus platos
+                                   (escuchar / dejar por canal, necesitaReconexion por equipo). Conecta de a un
+                                   equipo por vez; no reconecta si solo falta el peso de un canal.
+lib/data/ble/enlace_ble.dart       Interfaces EnlaceBle / ConexionBle: lo que ServicioBle usa del Bluetooth.
+lib/data/ble/enlace_fbp.dart       EnlaceFbp: EnlaceBle con flutter_blue_plus (permisos, limite de escaneos,
+                                   busqueda por MAC, conexion y notify).
+lib/data/ble/fuente_ble.dart       FuenteBle: FuentePeso de un plato, su canal en ServicioBle.
+lib/data/fuente_configurada.dart   FuenteConfigurada: usa FuenteUdp o FuenteBle segun tipoConexion y detiene
+                                   la otra.
 lib/domain/entities/tipo_conexion.dart  TipoConexion udp / ble (se guarda el name; desconocido = udp).
 lib/domain/entities/scale_reading.dart  Lectura normalizada (peso, estable, tension, sourceId).
 lib/domain/entities/registro_max_min.dart  RegistroMaxMin (clase pura): registrar(peso), maximo, minimo,
@@ -244,6 +253,14 @@ Rutas registradas en `main.dart`: `home`, `ensayos`, `platos`, `inicioEnsayo`, `
 10. **Registrar maniobra** (`BarraEnsayo`, solo en estado `listo`) llama `EnsayoController.iniciarManiobra()`: los 9 platos registran máx/mín y el estado pasa a `registrando`. Mientras corre, `PlatoWidget` muestra `▼ mín` / `▲ máx` en vivo dentro del recuadro del peso (al terminar quedan los de la última maniobra; descartarla los borra), los `> 0 <` se deshabilitan y la barra muestra el número de maniobra y el tiempo. Mientras registra, la pantalla no se apaga (`wakelock_plus`). **Terminar maniobra** llama `terminarManiobra()`, que guarda la maniobra en la base (la primera del ensayo inserta antes la fila de `tensayos`); `HelpersEnsayos.avisarGuardado` avisa con un SnackBar si se guardó y después se muestra el diálogo con la `TablaManiobra`.
 11. **Alarma**: en cada `Obx`, `EnsayoController.alarma(n, ...)` compara el máximo de la maniobra (o el peso actual si no hay maniobra o todavía no llegaron lecturas) con la capacidad de la celda y el umbral (`estadoCelda`). `PlatoWidget` pinta el borde y el título en ámbar (al límite) o rojo (excede), con los colores de `TablaManiobra.colorEstado`. Sin capacidad no hay alarma.
 
+## Flujo de datos por BLE
+
+1. `FuenteConfigurada.iniciar` elige la fuente según `ConfigController.tipoConexion`. `FuenteBle` toma la MAC de `direccionBle(equipoBle(n))` (sin equipo vinculado no hace nada) y llama `ServicioBle.escuchar` con su canal.
+2. Los dos platos de un juego comparten la conexión. `ServicioBle` conecta los equipos en cola, de a uno; un intento que quedó viejo (cambió la dirección o se pasó a WiFi) se descarta por `sesion`.
+3. `EnlaceFbp` pide los permisos una vez por sesión, busca la MAC escaneando 5 s (como mucho 4 escaneos cada 30 s) y activa las notificaciones. Cada una pasa por `BleScaleParser` y se reparte por canal.
+4. Reconexión: la dispara el timer de `PesoController`, pero solo si el equipo entero está cortado o lleva 8 s sin mandar nada. Si falta `peso2`, el plato DER queda desconectado sin cortar al IZQ.
+5. Por BLE `adreess` es la MAC, así que `ComandosPlato.ipPlato` devuelve null: el cero y la calibración no salen por WiFi.
+
 ## Calibración de un plato (WiFi HTTP)
 
 Protocolo en [docs/CALIBRACION_WIFI.md](docs/CALIBRACION_WIFI.md); plan en [docs/plan_calibracion.md](docs/plan_calibracion.md).
@@ -290,6 +307,8 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
 - `test/BaseDeDatos/settings/db_config_test.dart`: SQL de `DBconfig.completarColumnas` (tabla de 4 platos y tabla completa) y de `tipo_conexion`.
 - `test/config/platos_ble_test.dart`: equipo y canal BLE de cada plato.
 - `test/data/ble/ble_scale_parser_test.dart`: `BleScaleParser` (uno y dos canales, pesos nulos o no numéricos, `estBalanza`, tramas que no son JSON de peso).
+- `test/data/ble/servicio_ble_test.dart`: `ServicioBle` y `FuenteBle` con un enlace falso (conexión compartida, de a un equipo, falta de `peso2`, equipo mudo, corte, intentos descartados, intercambio de direcciones) y con el timer de `PesoController`.
+- `test/data/fuente_configurada_test.dart`: `FuenteConfigurada` elige la fuente y detiene la otra.
 - `test/Models/config_model_test.dart`: `ConfigModel` (tipo de conexión, equipos), `EquipoBleModel` y `ConfigController.setConfig`.
 - `test/BaseDeDatos/ensayos/service_ensayos_test.dart`: `ServiceEnsayos` contra `test/moks/db_ensayos_mock.dart` (base en memoria con ids, orden descendente, cascada y `fallar` para simular -1).
 - `test/Providers/ensayos_provider_test.dart`: `EnsayosProvider` contra `DbEnsayosMock` (emite sin oyente, borrar uno y todos, después de `dispose`).
@@ -309,7 +328,7 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
 - `test/Providers/calibracion_wifi_test.dart`: `CalibracionWifi` con `MockClient` (lectura clásica, fallback a ESP32 por excepción, 404, JSON inválido y timeout, ESP32 inválido, los dos fallan; envío con la URL del documento y el reset, reset que falla, código ≠ 200 y error de red sin reset, modelo incompleto sin peticiones).
 - `test/widgets/calibracion/calibracion_page_test.dart`: `CalibracionPage` en un teléfono angosto con servicio falso (valores leídos, campo que no vino, sin IP y Reintentar, error de lectura, campo inválido que no envía, envío del modelo editado con botones deshabilitados y relectura, envío fallido, cancelar).
 - `test/widgets/home/dialog_config_test.dart`: `DialogConfig` en un teléfono angosto (un botón de calibrar por plato con su tooltip, cada botón abre `'calibracion'` con su número, al volver el diálogo sigue con los puertos editados sin guardar).
-- `test/helpers/comandos_plato_test.dart`: `ComandosPlato.ipPlato` (IP conocida, `'0'` o vacío, plato no registrado).
+- `test/helpers/comandos_plato_test.dart`: `ComandosPlato.ipPlato` (IP conocida, `'0'` o vacío, plato no registrado, BLE).
 - `test/helpers/preferencias_ensayo_test.dart`: `PreferenciasEnsayo` con `SharedPreferences.setMockInitialValues` (valores por defecto, guardar y leer, claves).
 - `integration_test/app_test.dart` está vacío.
 

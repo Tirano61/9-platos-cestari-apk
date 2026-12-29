@@ -1,0 +1,227 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nueve_platos_cestari/Controllers/peso_controller.dart';
+import 'package:nueve_platos_cestari/data/ble/enlace_ble.dart';
+import 'package:nueve_platos_cestari/data/ble/fuente_ble.dart';
+import 'package:nueve_platos_cestari/data/ble/servicio_ble.dart';
+import 'package:nueve_platos_cestari/domain/entities/scale_reading.dart';
+
+// Errores de uso del enlace. No se usa expect ahi: el servicio atrapa todo lo
+// que lanza conectar y el test pasaria igual.
+final List<String> _errores = [];
+
+class _ConexionFalsa implements ConexionBle {
+  _ConexionFalsa(this.direccion, this._abiertas) {
+    // Un equipo admite una sola conexion.
+    if (!_abiertas.add(direccion)) _errores.add('$direccion ya estaba conectado');
+  }
+
+  final String direccion;
+  final Set<String> _abiertas;
+  final _tramas = StreamController<List<int>>.broadcast(sync: true);
+
+  @override
+  Stream<List<int>> get tramas => _tramas.stream;
+
+  @override
+  bool conectada = true;
+
+  @override
+  Future<void> cerrar() async {
+    await Future<void>.delayed(Duration.zero); // no es instantaneo
+    conectada = false;
+    _abiertas.remove(direccion);
+  }
+
+  void mandar(String json) => _tramas.add(utf8.encode(json));
+}
+
+class _EnlaceFalso implements EnlaceBle {
+  final List<_ConexionFalsa> conexiones = [];
+  final Set<String> abiertas = {};
+  bool falla = false;
+  Completer<void>? demora;
+  int enCurso = 0;
+  int intentos = 0;
+
+  @override
+  Future<ConexionBle> conectar(String direccion) async {
+    intentos++;
+    if (++enCurso > 1) _errores.add('dos conexiones a la vez');
+    try {
+      await (demora?.future ?? Future<void>.delayed(Duration.zero));
+      if (falla) throw StateError('no encontrado');
+      final conexion = _ConexionFalsa(direccion, abiertas);
+      conexiones.add(conexion);
+      return conexion;
+    } finally {
+      enCurso--;
+    }
+  }
+}
+
+void main() {
+  late _EnlaceFalso enlace;
+  late ServicioBle servicio;
+  late DateTime ahora;
+  late Map<int, String> direcciones; // equipo -> direccion
+  late Map<int, List<String>> pesos; // plato -> pesos recibidos
+
+  late Map<int, FuenteBle> fuentes;
+
+  void crear() {
+    enlace = _EnlaceFalso();
+    ahora = DateTime(2026);
+    servicio = ServicioBle(enlace, ahora: () => ahora);
+    direcciones = {1: 'E1', 2: 'E2', 3: 'E3'};
+    pesos = {};
+    fuentes = {
+      for (var n = 1; n <= 9; n++)
+        n: FuenteBle(plato: n, direccion: () => direcciones[n ~/ 2 + 1], servicio: servicio),
+    };
+  }
+
+  setUp(() {
+    _errores.clear();
+    crear();
+  });
+  tearDown(() => expect(_errores, isEmpty));
+
+  Future<void> iniciar(int plato) => fuentes[plato]!.iniciar(
+      (ScaleReading lectura) => pesos.putIfAbsent(plato, () => []).add(lectura.peso));
+  Future<void> iniciarTodos(List<int> platos) => Future.wait(platos.map(iniciar));
+
+  test('Los dos platos del juego comparten una conexion', () async {
+    await iniciarTodos([2, 3]);
+    expect(enlace.conexiones.length, 1);
+
+    enlace.conexiones.single.mandar('{"peso":10,"peso2":20}');
+    expect(pesos, {2: ['10'], 3: ['20']});
+  });
+
+  test('Cinco equipos: de a uno por vez, y sin vincular no se conecta', () async {
+    await iniciarTodos([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(enlace.conexiones.map((c) => c.direccion), ['E1', 'E2', 'E3']);
+    expect(fuentes[6]!.necesitaReconexion, false);
+  });
+
+  test('Sin peso2 no hace falta reconectar; con el equipo mudo, si', () async {
+    await iniciarTodos([2, 3]);
+    for (var i = 0; i < 30; i++) {
+      ahora = ahora.add(const Duration(seconds: 1));
+      enlace.conexiones.single.mandar('{"peso":10}');
+      expect(fuentes[3]!.necesitaReconexion, false);
+    }
+    // Volver a iniciar el plato sin datos tampoco corta la conexion.
+    await iniciar(3);
+    expect(enlace.intentos, 1);
+
+    ahora = ahora.add(ServicioBle.silencioMaximo);
+    expect(fuentes[2]!.necesitaReconexion, true);
+    await iniciarTodos([2, 3]);
+    expect(enlace.intentos, 2);
+    expect(enlace.abiertas, {'E2'});
+    enlace.conexiones.last.mandar('{"peso":11}');
+    expect(pesos[2]!.last, '11');
+  });
+
+  test('Si se corta la conexion, hace falta reconectar', () async {
+    await iniciar(1);
+    expect(fuentes[1]!.necesitaReconexion, false);
+    enlace.conexiones.single.conectada = false;
+    expect(fuentes[1]!.necesitaReconexion, true);
+  });
+
+  test('Si no conecta no lanza y se puede reintentar', () async {
+    enlace.falla = true;
+    await iniciarTodos([1, 2]);
+    expect(enlace.intentos, 2);
+    expect(fuentes[1]!.necesitaReconexion, true);
+
+    enlace.falla = false;
+    await iniciar(1);
+    expect(fuentes[1]!.necesitaReconexion, false);
+  });
+
+  test('Se desconecta recien cuando dejan los dos platos', () async {
+    await iniciarTodos([2, 3]);
+    await fuentes[2]!.detener();
+    expect(enlace.abiertas, {'E2'});
+    enlace.conexiones.single.mandar('{"peso":10,"peso2":20}');
+    expect(pesos, {3: ['20']});
+
+    await fuentes[3]!.detener();
+    expect(enlace.abiertas, isEmpty);
+  });
+
+  test('Dejar de escuchar mientras conecta descarta la conexion', () async {
+    enlace.demora = Completer();
+    final intento = iniciar(1);
+    await Future<void>.delayed(Duration.zero);
+    unawaited(fuentes[1]!.detener());
+    enlace.demora!.complete();
+    await intento;
+
+    expect(enlace.conexiones.length, 1);
+    expect(enlace.abiertas, isEmpty);
+  });
+
+  test('Cambiar la direccion mientras conecta: queda solo la nueva', () async {
+    enlace.demora = Completer();
+    final viejo = iniciar(1);
+    await Future<void>.delayed(Duration.zero);
+    direcciones[1] = 'OTRO';
+    final nuevo = iniciar(1);
+    enlace.demora!.complete();
+    await Future.wait([viejo, nuevo]);
+
+    expect(enlace.abiertas, {'OTRO'});
+    enlace.conexiones.last.mandar('{"peso":5}');
+    expect(pesos, {1: ['5']});
+  });
+
+  test('Dos equipos intercambian su direccion: los dos quedan conectados', () async {
+    await iniciarTodos([2, 3, 4, 5]);
+    direcciones = {2: 'E3', 3: 'E2'};
+    await iniciarTodos([2, 3, 4, 5]);
+
+    expect(enlace.abiertas, {'E2', 'E3'});
+    enlace.conexiones.last.mandar('{"peso":7,"peso2":8}'); // E2, ahora juego 2
+    expect(pesos, {4: ['7'], 5: ['8']});
+  });
+
+  testWidgets('El timer del plato sin peso2 no corta la conexion del otro', (tester) async {
+    crear(); // dentro del reloj falso de testWidgets
+    final platos = [
+      for (final n in [2, 3]) PesoController(plato: n, fuente: fuentes[n])..onInit(),
+    ];
+    for (final plato in platos) {
+      unawaited(plato.recibirPeso());
+    }
+    await tester.pump(const Duration(milliseconds: 1));
+
+    for (var i = 0; i < 30; i++) {
+      ahora = ahora.add(const Duration(seconds: 1));
+      enlace.conexiones.single.mandar('{"peso":10}');
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(enlace.intentos, 1);
+    expect(platos[0].pesoModel.conexion, true);
+    expect(platos[1].pesoModel.conexion, false);
+
+    // El equipo se corta: se reconecta solo.
+    enlace.conexiones.single.conectada = false;
+    enlace.abiertas.clear();
+    for (var i = 0; i < 12; i++) {
+      ahora = ahora.add(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(enlace.intentos, greaterThan(1));
+    for (final plato in platos) {
+      plato.onClose();
+    }
+    await tester.pump(const Duration(seconds: 1));
+  });
+}

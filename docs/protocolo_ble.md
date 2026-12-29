@@ -100,6 +100,27 @@ Los comandos del canal 1 no cambian. Los del canal 2 son los mismos con un `2`:
 | Enviar cero | `AT+CERO\r\n` | `AT+CERO2\r\n` |
 | Pedir calibracion | `AT+CELDACFG?\r\n` | `AT+CELDACFG2?\r\n` |
 
+### Observado en equipos reales
+Capturado el 29/12/2026 con la app, 10 s por equipo. Es lo que mandan estos equipos de prueba; falta que firmware lo
+confirme como definitivo.
+
+Dos canales (`StOne-2canales`):
+
+```json
+{"peso": -3447.81,"tara": 0.00,"hold": 0.00,"estBalanza": 1,"peso2": 11718.75,"tara2": 0.00,"estBalanza2": 1,"vbat": 0.00,"humedad": null,"sensorInduc": 1,"nombre": "StOne-2canales"}
+```
+
+Un canal (`StOne-nuevo Ble`):
+
+```json
+{"peso": 1820,"tara": 0,"hold": 0,"estBalanza": 1,"vbat": 4.85,"humedad": null,"sensorInduc": 0}
+```
+
+- Cada JSON llega entero en una notificacion, unas 8 por segundo en los dos (83 y 84 en 10 s, con hasta 445 ms entre
+  una y otra).
+- El canal 2 trae su estabilidad en `estBalanza2`, y tambien `tara2`. La app usa `estBalanza2` para la celda DER.
+- `vbat` viene una sola vez: `0.00` en el de dos canales y `4.85` en el otro, fuera del rango 3,0 a 4,2.
+
 ### Falta definir con firmware
 No implementar nada de esta lista por suposicion:
 
@@ -107,11 +128,12 @@ No implementar nada de esta lista por suposicion:
 2. Respuesta de calibracion del canal 2: si empieza con `AT+CELDACFG2=`, y si llega por la misma caracteristica Notify
    que el peso.
 3. Si al guardar la calibracion el equipo confirma, y si se reinicia y corta el BLE.
-4. Estabilidad del canal 2: si viene aparte (por ejemplo `estBalanza2`) o `estBalanza` es comun a los dos canales.
-5. `vbat`: si es una sola para los dos canales, y si esta en voltios entre 3,0 y 4,2.
+4. Estabilidad del canal 2: confirmar que `estBalanza2` (observado) es definitivo y usa los mismos valores.
+5. `vbat`: si es una sola para los dos canales, y si esta en voltios entre 3,0 y 4,2 (se observo
+   `0.00` y `4.85`).
 6. Si `peso2` viene siempre en el equipo de dos canales, y que llega si la celda 2 esta desconectada o falla.
 7. Si el equipo del enganche usa el firmware de un canal, o el de dos sin `peso2`.
-8. Si cada JSON llega entero en una sola notificacion, y cada cuantos ms se manda.
+8. Cada cuantos ms se manda el JSON (se observaron unas 8 por segundo) y si puede ser mas seguido.
 9. Si `AT+CERO` y `AT+CERO2` responden algo.
 
 ## Compatibilidad con la app actual
