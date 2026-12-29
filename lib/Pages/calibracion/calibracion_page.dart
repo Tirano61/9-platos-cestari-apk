@@ -32,18 +32,36 @@ final _campos = <_Campo>[
   _Campo('resethold', 'Kg reset hold', decimal: true, valor: (c) => c.kgResetHold),
 ];
 
-/// Calibracion de un plato por WiFi (ruta 'calibracion', el numero de plato va
-/// en los `arguments`): lee la calibracion del indicador, deja editarla y la
-/// envia. Los tests inyectan [servicio] e [ipPlato].
+/// Los que manda el equipo por BLE.
+final _camposBle = [
+  for (final campo in _campos)
+    if (campo.clave != 'correccion' && campo.clave != 'resethold') campo,
+];
+
+/// Calibracion de un plato (ruta 'calibracion', el numero de plato va en los
+/// `arguments`): lee la calibracion del indicador, deja editarla y la envia.
+/// Con [bluetooth] solo la muestra: falta definir con firmware como se envia.
+/// Los tests inyectan [servicio], [ipPlato] y [leerBle].
 class CalibracionPage extends StatefulWidget {
-  const CalibracionPage({super.key, required this.plato, this.servicio, this.ipPlato});
+  const CalibracionPage({
+    super.key,
+    required this.plato,
+    this.bluetooth = false,
+    this.servicio,
+    this.ipPlato,
+    this.leerBle,
+  });
 
   final int plato;
+  final bool bluetooth;
   final CalibracionWifi? servicio;
 
   /// IP del plato o null si todavia no mando datos. Por defecto
   /// [ComandosPlato.ipPlato].
   final String? Function(int plato)? ipPlato;
+
+  /// Por defecto [ComandosPlato.leerCalibracionBle].
+  final Future<CalibracionModel?> Function(int plato)? leerBle;
 
   @override
   State<CalibracionPage> createState() => _CalibracionPageState();
@@ -78,16 +96,21 @@ class _CalibracionPageState extends State<CalibracionPage> {
     super.dispose();
   }
 
+  /// Por WiFi hace falta la IP; por Bluetooth no.
+  bool get _sinIp => !widget.bluetooth && _ip == null;
+
   Future<void> _leer() async {
-    final ip = (widget.ipPlato ?? ComandosPlato.ipPlato)(widget.plato);
+    final ip = widget.bluetooth ? null : (widget.ipPlato ?? ComandosPlato.ipPlato)(widget.plato);
     setState(() {
       _ip = ip;
-      _cargando = ip != null;
+      _cargando = !_sinIp;
       _errorLectura = false;
     });
-    if (ip == null) return;
+    if (_sinIp) return;
 
-    final calibracion = await _servicio.leer(ip);
+    final calibracion = widget.bluetooth
+        ? await (widget.leerBle ?? ComandosPlato.leerCalibracionBle)(widget.plato)
+        : await _servicio.leer(ip!);
     if (!mounted) return;
     setState(() {
       _cargando = false;
@@ -216,7 +239,7 @@ class _CalibracionPageState extends State<CalibracionPage> {
       body: SafeArea(
         child: Column(
           children: [
-            if (_ip != null) _encabezado(),
+            if (!_sinIp) _encabezado(),
             Expanded(child: _contenido()),
           ],
         ),
@@ -228,14 +251,14 @@ class _CalibracionPageState extends State<CalibracionPage> {
     final firmware = switch (_leida?.firmware) {
       FirmwareCalibracion.clasico => ' · Firmware clásico',
       FirmwareCalibracion.esp32 => ' · Firmware ESP32',
-      null => '',
+      FirmwareCalibracion.ble || null => '',
     };
     return Container(
       width: double.infinity,
       color: ThemeApp.colorTarjetaPesaadas,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Text(
-        'IP: $_ip$firmware',
+        widget.bluetooth ? 'Bluetooth · Solo lectura' : 'IP: $_ip$firmware',
         textAlign: TextAlign.center,
         style: const TextStyle(fontWeight: FontWeight.w600, color: ThemeApp.colorTituloPlatos),
       ),
@@ -243,7 +266,7 @@ class _CalibracionPageState extends State<CalibracionPage> {
   }
 
   Widget _contenido() {
-    if (_ip == null) {
+    if (_sinIp) {
       return _mensaje(
         icono: Icons.wifi_off,
         texto: 'El plato todavía no mandó datos: no se conoce su IP.',
@@ -265,7 +288,9 @@ class _CalibracionPageState extends State<CalibracionPage> {
     if (_errorLectura) {
       return _mensaje(
         icono: Icons.error_outline,
-        texto: 'No se pudo leer la calibración del plato.',
+        texto: widget.bluetooth
+            ? 'No se pudo leer la calibración. Revisá que la celda esté conectada.'
+            : 'No se pudo leer la calibración del plato.',
         boton: 'Leer de nuevo',
       );
     }
@@ -303,7 +328,7 @@ class _CalibracionPageState extends State<CalibracionPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final campo in _campos) ...[
+              for (final campo in widget.bluetooth ? _camposBle : _campos) ...[
                 _campoEditable(campo),
                 const SizedBox(height: 12),
               ],
@@ -315,18 +340,20 @@ class _CalibracionPageState extends State<CalibracionPage> {
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
                   filled: true,
                   fillColor: ThemeApp.colorTarjetaPesaadas,
-                  labelText: 'Capacidad máxima (solo lectura)',
+                  labelText: widget.bluetooth ? 'Capacidad máxima' : 'Capacidad máxima (solo lectura)',
                 ),
               ),
               const SizedBox(height: 20),
-              ElevatedButton.icon(
-                onPressed: _enviando ? null : _enviar,
-                icon: _enviando
-                    ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.send),
-                label: const Text('Enviar calibración'),
-              ),
-              const SizedBox(height: 8),
+              if (!widget.bluetooth) ...[
+                ElevatedButton.icon(
+                  onPressed: _enviando ? null : _enviar,
+                  icon: _enviando
+                      ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.send),
+                  label: const Text('Enviar calibración'),
+                ),
+                const SizedBox(height: 8),
+              ],
               TextButton.icon(
                 onPressed: _enviando ? null : _leer,
                 icon: const Icon(Icons.refresh),
@@ -345,6 +372,7 @@ class _CalibracionPageState extends State<CalibracionPage> {
       key: ValueKey('campo_${campo.clave}'),
       controller: _controllers[campo.clave],
       enabled: !_enviando,
+      readOnly: widget.bluetooth,
       maxLength: 12,
       keyboardType: TextInputType.numberWithOptions(decimal: campo.decimal),
       inputFormatters: [
@@ -357,6 +385,8 @@ class _CalibracionPageState extends State<CalibracionPage> {
       },
       decoration: InputDecoration(
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+        filled: widget.bluetooth,
+        fillColor: ThemeApp.colorTarjetaPesaadas,
         counterText: '',
         labelText: campo.etiqueta,
         errorText: invalido ? 'Valor inválido' : null,

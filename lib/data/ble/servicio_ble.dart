@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:nueve_platos_cestari/data/ble/ble_scale_parser.dart';
@@ -21,6 +22,9 @@ class ServicioBle {
 
   /// Una celda sin peso durante este tiempo no recibe comandos.
   static const Duration vigenciaLectura = Duration(seconds: 5);
+
+  /// Espera maxima de la respuesta a un comando.
+  static const Duration esperaRespuesta = Duration(seconds: 5);
 
   final EnlaceBle _enlace;
   final DateTime Function() _ahora;
@@ -87,21 +91,57 @@ class ServicioBle {
   /// Solo si esa celda esta mandando peso: un equipo de un canal no conoce
   /// AT+CERO2. true indica que se envio; el equipo no confirma que hizo cero.
   Future<bool> enviarCero({required int equipo, required int canal}) async {
-    final e = _equipos[equipo];
-    final conexion = e?.conexion;
-    final lectura = e?.ultimaLectura[canal];
-    if (conexion == null || !conexion.conectada || lectura == null) return false;
-    if (_ahora().difference(lectura) >= vigenciaLectura) return false;
+    final conexion = _conexionActiva(equipo, canal);
+    if (conexion == null) return false;
 
     try {
-      // Los comandos del canal 2 son los del 1 con un 2.
-      await conexion.enviar(canal == 1 ? 'AT+CERO\r\n' : 'AT+CERO$canal\r\n');
+      await conexion.enviar('${_comando('AT+CERO', canal)}\r\n');
       return true;
     } catch (error) {
       debugPrint('BLE equipo $equipo canal $canal: no se pudo enviar cero: $error');
       return false;
     }
   }
+
+  /// Pide la calibracion de [canal] y devuelve los valores de la respuesta, sin
+  /// el comando ('4000,6000,...'). null si no se pudo pedir o no respondio.
+  /// Como el cero, solo si esa celda esta mandando peso.
+  Future<String?> pedirCalibracion({required int equipo, required int canal}) async {
+    final conexion = _conexionActiva(equipo, canal);
+    if (conexion == null) return null;
+
+    final comando = _comando('AT+CELDACFG', canal);
+    final linea = RegExp('${RegExp.escape(comando)}=([^\\r\\n]*)[\\r\\n]');
+    final valores = Completer<String>();
+    var recibido = '';
+    StreamSubscription<List<int>>? suscripcion;
+    try {
+      suscripcion = (await conexion.respuestas()).listen((bytes) {
+        recibido += utf8.decode(bytes, allowMalformed: true);
+        final respuesta = linea.firstMatch(recibido);
+        if (respuesta != null && !valores.isCompleted) valores.complete(respuesta[1]);
+      });
+      await conexion.enviar('$comando?\r\n');
+      return await valores.future.timeout(esperaRespuesta);
+    } catch (error) {
+      debugPrint('BLE equipo $equipo canal $canal: no se pudo leer la calibracion: $error');
+      return null;
+    } finally {
+      unawaited(suscripcion?.cancel());
+    }
+  }
+
+  /// La conexion del equipo si esa celda esta mandando peso; si no, null.
+  ConexionBle? _conexionActiva(int equipo, int canal) {
+    final e = _equipos[equipo];
+    final conexion = e?.conexion;
+    final lectura = e?.ultimaLectura[canal];
+    if (conexion == null || !conexion.conectada || lectura == null) return null;
+    return _ahora().difference(lectura) < vigenciaLectura ? conexion : null;
+  }
+
+  /// Los comandos del canal 2 son los del 1 con un 2.
+  static String _comando(String base, int canal) => canal == 1 ? base : '$base$canal';
 
   bool _sinDatos(_Equipo e) {
     final conexion = e.conexion;
