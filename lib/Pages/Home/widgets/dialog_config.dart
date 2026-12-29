@@ -146,6 +146,9 @@ class _DialogConfigState extends State<DialogConfig> {
                             for (var n = 1; n <= cantidadPlatos; n++)
                               _sanitizePort(_platoControllers[n - 1].text, puertoPorDefecto(n)),
                           ],
+                          // El dialogo solo edita los puertos: lo demas queda igual.
+                          tipoConexion: puertoGetxController.tipoConexion.value,
+                          equiposBle: puertoGetxController.equiposBle.toList(),
                         );
 
                         HelpersConfig.upDateConfig( configModel, context );

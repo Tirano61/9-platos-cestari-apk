@@ -44,3 +44,13 @@ const List<({double x, double y})> posicionesCeldas = [
 
 /// true en los platos del lado derecho (3, 5, 7, 9).
 bool esLadoDerecho(int plato) => plato > 1 && plato.isOdd;
+
+/// Equipo BLE que trae al plato [plato]: el enganche va solo en el equipo 1 y
+/// cada juego en uno (platos 2/3 = equipo 2, 4/5 = equipo 3...).
+int equipoBle(int plato) => plato ~/ 2 + 1;
+
+/// Canal del plato [plato] dentro de su equipo BLE: 1 = enganche o izq, 2 = der.
+int canalBle(int plato) => esLadoDerecho(plato) ? 2 : 1;
+
+/// Cantidad de equipos BLE que hacen falta para todos los platos.
+final int cantidadEquiposBle = equipoBle(cantidadPlatos);

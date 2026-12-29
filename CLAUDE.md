@@ -17,7 +17,7 @@ App Flutter (Android es el único target real) para pesar una tolva de 3 ejes de
 
 - Plato 1: enganche. Platos 2..9: 4 **juegos** de celdas izq/der (J1 = 2/3 … J4 = 8/9). Los juegos no corresponden a ejes.
 - Cálculos: peso y % de cada plato, subtotal y % de cada juego, lado izq (2+4+6+8) y lado der (3+5+7+9) con su % (`CalculosController`; la pantalla de pesaje ya no los muestra), y total. El enganche no suma a ningún lado.
-- Conexión **solo WiFi UDP**: cada plato emite datagramas a su puerto (8001..8009 por defecto). El cero se manda por TCP a la IP del plato. No hay reset hold. La conexión por BLE está en desarrollo ([docs/plan_ble.md](docs/plan_ble.md)); todavía no hay código BLE.
+- Conexión **solo WiFi UDP**: cada plato emite datagramas a su puerto (8001..8009 por defecto). El cero se manda por TCP a la IP del plato. No hay reset hold. La conexión por BLE está en desarrollo ([docs/plan_ble.md](docs/plan_ble.md)); por ahora solo están la configuración guardada y el parser: no hay conexión ni pantalla.
 
 Identidad:
 
@@ -71,13 +71,16 @@ lib/config/
   platos.dart                      cantidadPlatos = 9 y nombrePlato(n): 'ENGANCHE', 'J1 IZQ' .. 'J4 DER'.
                                    Dibujo de la tolva: imagenTolva, proporcionTolva y posicionCelda(n)
                                    (fracciones x/y donde va el campo de cada celda), esLadoDerecho(n).
+                                   BLE: equipoBle(n) y canalBle(n) (que equipo y canal traen al plato) y
+                                   cantidadEquiposBle. Es el unico lugar con esa relacion.
   SizeScreen.dart                  Singleton SizeScreen.sc(): screenWidth e isMinWidth (>= 420 px,
                                    se usa como "tablet vs telefono").
   theme.dart                       ThemeApp (colores y estilos de la app).
 lib/Theme/theme.dart               ThemePlatos.cn (errorColor / positiveColor de los SnackBar).
 lib/Controllers/
   config_controller.dart           Lista de RxString con los puertos: puerto(n) / setPuerto(n, v) /
-                                   setPuertos(lista), cantidadPlatos.
+                                   setPuertos(lista), cantidadPlatos. Rx tipoConexion y equiposBle;
+                                   setConfig(ConfigModel) copia todo.
   peso_controller.dart             PesoController(plato: n), uno por plato. Recibe de una FuentePeso
                                    (por defecto FuenteUdp; los tests inyectan fuente), actualiza
                                    pesoModel (RecibirPesoModel), timer de 1 s que marca desconexion a
@@ -107,12 +110,18 @@ lib/domain/ports/fuente_peso.dart  FuentePeso: de donde llegan las lecturas de u
                                    necesitaReconexion, detener()).
 lib/data/udp/fuente_udp.dart       FuenteUdp: FuentePeso por WiFi UDP; abre el puerto del plato y parsea.
 lib/data/udp/udp_scale_parser.dart Parsea el datagrama "ADC = peso,estable,x,tension" -> ScaleReading.
+lib/data/ble/ble_scale_parser.dart Parsea el JSON de peso BLE -> Map canal (1, 2) -> ScaleReading, solo los
+                                   canales con peso valido. Todavia no lo usa nadie (paso 4 de plan_ble).
+lib/domain/entities/tipo_conexion.dart  TipoConexion udp / ble (se guarda el name; desconocido = udp).
 lib/domain/entities/scale_reading.dart  Lectura normalizada (peso, estable, tension, sourceId).
 lib/domain/entities/registro_max_min.dart  RegistroMaxMin (clase pura): registrar(peso), maximo, minimo,
                                    lecturas, hayDatos y reiniciar().
 lib/models/
   config_model.dart                ConfigModel: List<String> puertos (indice 0 = plato 1), puerto(n).
-                                   Claves JSON = columnas tconfig plato1..plato9.
+                                   Claves JSON = columnas tconfig plato1..plato9 y tipo_conexion. equiposBle
+                                   (List<EquipoBleModel>) va en su tabla. Al armar uno para guardar, pasar
+                                   tambien tipoConexion y equiposBle actuales: el guardado los reemplaza.
+  equipo_ble_model.dart            EquipoBleModel (equipo, direccion MAC, nombre; toDb / fromDb).
   recibir_peso_model.dart          Estado Rx de un plato: peso, estable, tension (nivel 1..5),
                                    adreess (IP de origen), conexion.
   ensayos/ensayo_model.dart        EnsayoModel (id, tolva, fecha, createdAt, maniobras; toDb / fromDb).
@@ -245,17 +254,18 @@ Protocolo en [docs/CALIBRACION_WIFI.md](docs/CALIBRACION_WIFI.md); plan en [docs
 4. **Enviar calibración** valida los 10 campos, pide confirmación (el indicador se reinicia) y llama `CalibracionWifi.enviar`: `/save?<toSaveQuery>` y, con 200, `/save?reset=1`. `capacidad_maxima` no se envía. Con éxito o con error, avisa con un SnackBar y vuelve a leer.
 5. Todas las peticiones tienen timeout de 5 s. Van con `package:http` (no por `Conexion.cn`, que queda solo para el cero).
 
-## Base de datos (sqflite, `platos.db`, versión 4)
+## Base de datos (sqflite, `platos.db`, versión 5)
 
 `onCreate` crea todo el esquema. `onUpgrade` con `oldVersion < 2` crea las tablas de ensayos (la v1 solo tenía
 `tconfig` y las pesadas) y con `oldVersion < 3` hace `DROP TABLE IF EXISTS` de `tpesadas_9platos` y `tpesadas_base`
 (las pesadas de la app vieja se pierden; `tconfig` se conserva). Con `oldVersion < 4` agrega a `tconfig` las columnas
 `platoN` que falten (`DBconfig.completarColumnas`, con el puerto por defecto): una base creada en v1 tenía la tabla de 4
-platos y el `UPDATE` de la configuración fallaba con "no such column: plato5".
+platos y el `UPDATE` de la configuración fallaba con "no such column: plato5". Con `oldVersion < 5` agrega `tipo_conexion` a `tconfig` (en `udp`) y crea `tequipos_ble`.
 
 | Tabla | Contenido |
 |---|---|
-| `tconfig` | Una sola fila (`id = 1`): `plato1..plato9` con los puertos (por defecto 8001..8009). |
+| `tconfig` | Una sola fila (`id = 1`): `plato1..plato9` con los puertos (por defecto 8001..8009) y `tipo_conexion` (`udp` o `ble`). |
+| `tequipos_ble` | Una fila por equipo BLE vinculado: `equipo` (PK), `direccion` (MAC, única), `nombre`. Se reemplaza entera al guardar la configuración, en la misma transacción. |
 | `tensayos` | `id`, `tolva`, `fecha` (dd/MM/yyyy, la de la primera maniobra), `created_at` (ISO 8601). |
 | `tmaniobras` | `id`, `ensayo_id` (FK a `tensayos` `ON DELETE CASCADE`, con índice), `numero`, `hora_inicio` / `hora_fin` (HH:mm:ss), `duracion_ms`, `umbral` (copiado del ensayo). |
 | `tmaniobras_platos` | PK (`maniobra_id`, `plato`), FK a `tmaniobras` `ON DELETE CASCADE`: `estatico`, `maximo`, `minimo`, `lecturas`, `capacidad` (copiada del ensayo). |
@@ -277,7 +287,10 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
 ## Tests
 
 - `test/controllers/calculos_9platos_test.dart`: total, subtotal de juego, porcentajes de plato, juego y lado, total cero y pesos inválidos.
-- `test/BaseDeDatos/settings/db_config_test.dart`: SQL de `DBconfig.completarColumnas` (tabla de 4 platos y tabla completa).
+- `test/BaseDeDatos/settings/db_config_test.dart`: SQL de `DBconfig.completarColumnas` (tabla de 4 platos y tabla completa) y de `tipo_conexion`.
+- `test/config/platos_ble_test.dart`: equipo y canal BLE de cada plato.
+- `test/data/ble/ble_scale_parser_test.dart`: `BleScaleParser` (uno y dos canales, pesos nulos o no numéricos, `estBalanza`, tramas que no son JSON de peso).
+- `test/Models/config_model_test.dart`: `ConfigModel` (tipo de conexión, equipos), `EquipoBleModel` y `ConfigController.setConfig`.
 - `test/BaseDeDatos/ensayos/service_ensayos_test.dart`: `ServiceEnsayos` contra `test/moks/db_ensayos_mock.dart` (base en memoria con ids, orden descendente, cascada y `fallar` para simular -1).
 - `test/Providers/ensayos_provider_test.dart`: `EnsayosProvider` contra `DbEnsayosMock` (emite sin oyente, borrar uno y todos, después de `dispose`).
 - `test/widgets/ensayos/ensayos_page_test.dart`: `EnsayosPage` en un teléfono angosto (tarjetas, expandir con las tablas, deslizar con cancel y OK, borrar todo).
