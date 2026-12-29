@@ -17,7 +17,7 @@ App Flutter (Android es el único target real) para pesar una tolva de 3 ejes de
 
 - Plato 1: enganche. Platos 2..9: 4 **juegos** de celdas izq/der (J1 = 2/3 … J4 = 8/9). Los juegos no corresponden a ejes.
 - Cálculos: peso y % de cada plato, subtotal y % de cada juego, lado izq (2+4+6+8) y lado der (3+5+7+9) con su % (`CalculosController`; la pantalla de pesaje ya no los muestra), y total. El enganche no suma a ningún lado.
-- Conexión **solo WiFi UDP**: cada plato emite datagramas a su puerto (8001..8009 por defecto). El cero se manda por TCP a la IP del plato. No hay reset hold. La conexión por BLE está en desarrollo ([docs/plan_ble.md](docs/plan_ble.md)); ya conecta y recibe, pero todavía no hay pantalla para elegirla ni vincular equipos, ni cero ni calibración por BLE.
+- Conexión por **WiFi UDP** (por defecto) o Bluetooth LE, a elegir en la configuración para todos los platos. Por WiFi cada plato emite datagramas a su puerto (8001..8009 por defecto). El cero se manda por TCP a la IP del plato. No hay reset hold. La conexión por BLE está en desarrollo ([docs/plan_ble.md](docs/plan_ble.md)); ya se vinculan los equipos y se recibe el peso, faltan el cero y la calibración.
 
 Identidad:
 
@@ -72,7 +72,8 @@ lib/config/
                                    Dibujo de la tolva: imagenTolva, proporcionTolva y posicionCelda(n)
                                    (fracciones x/y donde va el campo de cada celda), esLadoDerecho(n).
                                    BLE: equipoBle(n) y canalBle(n) (que equipo y canal traen al plato) y
-                                   cantidadEquiposBle. Es el unico lugar con esa relacion.
+                                   cantidadEquiposBle, platosDelEquipo(e) y nombreEquipoBle(e) ('Enganche',
+                                   'Juego 1'...). Es el unico lugar con esa relacion.
   SizeScreen.dart                  Singleton SizeScreen.sc(): screenWidth e isMinWidth (>= 420 px,
                                    se usa como "tablet vs telefono").
   theme.dart                       ThemeApp (colores y estilos de la app).
@@ -80,7 +81,7 @@ lib/Theme/theme.dart               ThemePlatos.cn (errorColor / positiveColor de
 lib/Controllers/
   config_controller.dart           Lista de RxString con los puertos: puerto(n) / setPuerto(n, v) /
                                    setPuertos(lista), cantidadPlatos. Rx tipoConexion y equiposBle;
-                                   setConfig(ConfigModel) copia todo. direccionBle(equipo): MAC o null.
+                                   setConfig(ConfigModel) copia todo. vinculadoBle(equipo): EquipoBleModel o null.
   peso_controller.dart             PesoController(plato: n), uno por plato. Recibe de una FuentePeso
                                    (por defecto FuenteConfigurada; los tests inyectan fuente), actualiza
                                    pesoModel (RecibirPesoModel), timer de 1 s que marca desconexion a
@@ -115,9 +116,10 @@ lib/data/ble/ble_scale_parser.dart Parsea el JSON de peso BLE -> Map canal (1, 2
 lib/data/ble/servicio_ble.dart     ServicioBle.instancia: una conexion por equipo, compartida por sus platos
                                    (escuchar / dejar por canal, necesitaReconexion por equipo). Conecta de a un
                                    equipo por vez; no reconecta si solo falta el peso de un canal.
-lib/data/ble/enlace_ble.dart       Interfaces EnlaceBle / ConexionBle: lo que ServicioBle usa del Bluetooth.
+lib/data/ble/enlace_ble.dart       Interfaces EnlaceBle (conectar, buscar) / ConexionBle, EquipoBleVisto y ErrorBle.
 lib/data/ble/enlace_fbp.dart       EnlaceFbp: EnlaceBle con flutter_blue_plus (permisos, limite de escaneos,
-                                   busqueda por MAC, conexion y notify).
+                                   busqueda por MAC, conexion y notify). Un solo escaneo compartido entre la
+                                   reconexion y buscar().
 lib/data/ble/fuente_ble.dart       FuenteBle: FuentePeso de un plato, su canal en ServicioBle.
 lib/data/fuente_configurada.dart   FuenteConfigurada: usa FuenteUdp o FuenteBle segun tipoConexion y detiene
                                    la otra.
@@ -180,13 +182,17 @@ lib/BaseDeDatos/
                                    y actualizan GetX). ServiceEnsayos lo usa EnsayoController.
   helpers/settings/first_data.dart puertosPorDefecto (8001..8009).
 lib/Pages/
-  Home/homePage.dart               Card con el puerto y el estado de conexion de cada plato (fila del
+  Home/homePage.dart               Card con el puerto (o el equipo BLE) y el estado de conexion de cada plato (fila del
                                    enganche + 4 filas izq/der), boton "Iniciar ensayo" (ruta 'inicioEnsayo'),
                                    engranaje -> DialogConfig, barra inferior (ver ensayos / compartir XLSX).
-  Home/widgets/dialog_config.dart  Un InputTextConfig por plato (9 campos con scroll), cada uno con un
+  Home/widgets/dialog_config.dart  Selector WiFi / Bluetooth. En WiFi, un InputTextConfig por plato (9 campos con scroll), cada uno con un
                                    IconButton de calibrar al lado (Icons.tune, key 'calibrar_N') que abre
                                    'calibracion' con el plato, dejando el dialogo abierto debajo. OK ->
-                                   HelpersConfig.upDateConfig los guarda y reconecta.
+                                   HelpersConfig.upDateConfig los guarda y reconecta. En Bluetooth, una fila por
+                                   equipo (keys 'buscar_E' y 'desvincular_E'), sin calibrar. Los puertos y los
+                                   equipos se guardan siempre los dos, cualquiera sea el tipo elegido.
+  Home/widgets/dialog_scan_ble.dart  DialogScanBle: lista los equipos BLE cercanos (buscar inyectable) y devuelve
+                                   el elegido; los ya vinculados a otro lugar se ven deshabilitados.
   inicio_ensayo/                   InicioEnsayoPage (ruta 'inicioEnsayo'), con scroll: identificacion de la
                                    tolva (obligatoria), TolvaCapacidades (tolva.png centrado, como mucho 55 %
                                    del ancho y 65 % del alto de pantalla, con un campo en kg por celda a los
@@ -255,7 +261,7 @@ Rutas registradas en `main.dart`: `home`, `ensayos`, `platos`, `inicioEnsayo`, `
 
 ## Flujo de datos por BLE
 
-1. `FuenteConfigurada.iniciar` elige la fuente según `ConfigController.tipoConexion`. `FuenteBle` toma la MAC de `direccionBle(equipoBle(n))` (sin equipo vinculado no hace nada) y llama `ServicioBle.escuchar` con su canal.
+1. `FuenteConfigurada.iniciar` elige la fuente según `ConfigController.tipoConexion`. `FuenteBle` toma la MAC de `vinculadoBle(equipoBle(n))` (sin equipo vinculado no hace nada) y llama `ServicioBle.escuchar` con su canal.
 2. Los dos platos de un juego comparten la conexión. `ServicioBle` conecta los equipos en cola, de a uno; un intento que quedó viejo (cambió la dirección o se pasó a WiFi) se descarta por `sesion`.
 3. `EnlaceFbp` pide los permisos una vez por sesión, busca la MAC escaneando 5 s (como mucho 4 escaneos cada 30 s) y activa las notificaciones. Cada una pasa por `BleScaleParser` y se reparte por canal.
 4. Reconexión: la dispara el timer de `PesoController`, pero solo si el equipo entero está cortado o lleva 8 s sin mandar nada. Si falta `peso2`, el plato DER queda desconectado sin cortar al IZQ.
@@ -327,7 +333,8 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
 - `test/controllers/peso_controller_registro_test.dart`: `iniciarRegistro` / `registrarLectura` / `detenerRegistro` / `limpiarRegistro` de `PesoController` (sin UDP).
 - `test/Providers/calibracion_wifi_test.dart`: `CalibracionWifi` con `MockClient` (lectura clásica, fallback a ESP32 por excepción, 404, JSON inválido y timeout, ESP32 inválido, los dos fallan; envío con la URL del documento y el reset, reset que falla, código ≠ 200 y error de red sin reset, modelo incompleto sin peticiones).
 - `test/widgets/calibracion/calibracion_page_test.dart`: `CalibracionPage` en un teléfono angosto con servicio falso (valores leídos, campo que no vino, sin IP y Reintentar, error de lectura, campo inválido que no envía, envío del modelo editado con botones deshabilitados y relectura, envío fallido, cancelar).
-- `test/widgets/home/dialog_config_test.dart`: `DialogConfig` en un teléfono angosto (un botón de calibrar por plato con su tooltip, cada botón abre `'calibracion'` con su número, al volver el diálogo sigue con los puertos editados sin guardar).
+- `test/widgets/home/dialog_config_test.dart`: `DialogConfig` en un teléfono angosto (un botón de calibrar por plato con su tooltip, cada botón abre `'calibracion'` con su número, al volver el diálogo sigue con los puertos editados sin guardar; en Bluetooth: filas, vincular sin repetir, desvincular y aviso sin permisos).
+- `test/widgets/home/home_page_test.dart`: la tarjeta del Home muestra el puerto por WiFi y el equipo por Bluetooth.
 - `test/helpers/comandos_plato_test.dart`: `ComandosPlato.ipPlato` (IP conocida, `'0'` o vacío, plato no registrado, BLE).
 - `test/helpers/preferencias_ensayo_test.dart`: `PreferenciasEnsayo` con `SharedPreferences.setMockInitialValues` (valores por defecto, guardar y leer, claves).
 - `integration_test/app_test.dart` está vacío.

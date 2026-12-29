@@ -32,6 +32,9 @@ class ServicioBle {
   /// terminar de soltarla en uno antes de conectarla en el otro.
   final Set<Future<void>> _cierres = {};
 
+  /// Equipos cercanos para vincular (ver [EnlaceBle.buscar]).
+  Stream<List<EquipoBleVisto>> buscar() => _enlace.buscar();
+
   /// Recibe en [onLectura] el [canal] del [equipo]. Conecta si hace falta; si
   /// el equipo ya manda datos, se suma sin tocar la conexion. No lanza.
   Future<void> escuchar({

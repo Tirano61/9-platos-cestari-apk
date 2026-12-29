@@ -7,6 +7,7 @@ import 'package:nueve_platos_cestari/Widgets/icon_button_bar_widget.dart';
 import 'package:nueve_platos_cestari/config/SizeScreen.dart';
 import 'package:nueve_platos_cestari/config/platos.dart';
 import 'package:nueve_platos_cestari/config/theme.dart';
+import 'package:nueve_platos_cestari/domain/entities/tipo_conexion.dart';
 import 'package:nueve_platos_cestari/helpers/exportar_xml.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -117,10 +118,11 @@ class HomePage extends StatelessWidget {
     final cardWidth = width * (SizeScreen.sc().isMinWidth ? 0.72 : 0.9);
 
     return Obx(() {
-      // Puerto y conexion se leen aca, en el build del Obx: el builder del
+      // Origen (puerto o equipo) y conexion se leen aca, en el build del Obx: el builder del
       // LayoutBuilder corre despues, en el layout, y ahi el Obx no los registra.
-      final puertos = [
-        for (var n = 1; n <= cantidadPlatos; n++) _configController.puerto(n).value,
+      final esBle = _configController.tipoConexion.value == TipoConexion.ble;
+      final origenes = [
+        for (var n = 1; n <= cantidadPlatos; n++) esBle ? _textoEquipo(n) : _textoPuerto(n),
       ];
       final conectados = [
         for (var n = 1; n <= cantidadPlatos; n++) _pesoController(n).pesoModel.conexion,
@@ -128,7 +130,7 @@ class HomePage extends StatelessWidget {
 
       Widget item(int plato) => _itemConfiguracion(
         nombrePlato(plato),
-        puertos[plato - 1],
+        origenes[plato - 1],
         conectado: conectados[plato - 1],
       );
 
@@ -158,7 +160,7 @@ class HomePage extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Platos y Puertos Configurados',
+                  esBle ? 'Platos y Equipos Bluetooth' : 'Platos y Puertos Configurados',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -195,15 +197,19 @@ class HomePage extends StatelessWidget {
     });
   }
 
+  String _textoPuerto(int plato) {
+    final puerto = _configController.puerto(plato).value.trim();
+    return 'Puerto: ${puerto.isEmpty ? 'Sin puerto asignado' : puerto}';
+  }
+
+  String _textoEquipo(int plato) =>
+      _configController.vinculadoBle(equipoBle(plato))?.nombre ?? 'Sin vincular';
+
   Widget _itemConfiguracion(
     String posicion,
-    String valor, {
+    String origen, {
     required bool conectado,
   }) {
-    final valorNormalizado = valor.trim();
-    final textoValor = valorNormalizado.isEmpty
-        ? 'Sin puerto asignado'
-        : valorNormalizado;
     final estadoTexto = conectado ? 'Conectado' : 'Desconectado';
     final estadoColor = conectado ? Colors.green : Colors.red;
 
@@ -225,7 +231,7 @@ class HomePage extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Puerto: $textoValor',
+              origen,
               maxLines: 1,
               softWrap: false,
               overflow: TextOverflow.ellipsis,

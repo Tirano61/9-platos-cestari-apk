@@ -52,5 +52,14 @@ int equipoBle(int plato) => plato ~/ 2 + 1;
 /// Canal del plato [plato] dentro de su equipo BLE: 1 = enganche o izq, 2 = der.
 int canalBle(int plato) => esLadoDerecho(plato) ? 2 : 1;
 
+/// Platos que trae el equipo BLE [equipo], por canal.
+List<int> platosDelEquipo(int equipo) => [
+      for (var n = 1; n <= cantidadPlatos; n++)
+        if (equipoBle(n) == equipo) n,
+    ];
+
+/// Nombre del lugar del equipo BLE [equipo]: 'Enganche', 'Juego 1'...
+String nombreEquipoBle(int equipo) => equipo == 1 ? 'Enganche' : 'Juego ${equipo - 1}';
+
 /// Cantidad de equipos BLE que hacen falta para todos los platos.
 final int cantidadEquiposBle = equipoBle(cantidadPlatos);

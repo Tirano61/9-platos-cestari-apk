@@ -9,4 +9,11 @@ void main() {
     );
     expect(cantidadEquiposBle, 5);
   });
+
+  test('Platos y nombre de cada equipo BLE', () {
+    expect([for (var e = 1; e <= 5; e++) platosDelEquipo(e)],
+        [[1], [2, 3], [4, 5], [6, 7], [8, 9]]);
+    expect([nombreEquipoBle(1), nombreEquipoBle(2), nombreEquipoBle(5)],
+        ['Enganche', 'Juego 1', 'Juego 4']);
+  });
 }
