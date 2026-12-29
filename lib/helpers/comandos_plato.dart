@@ -1,6 +1,10 @@
+import 'dart:io';
+
+import 'package:nueve_platos_cestari/Controllers/config_controller.dart';
 import 'package:nueve_platos_cestari/Controllers/peso_controller.dart';
 import 'package:nueve_platos_cestari/Providers/tcp_conexion.dart';
 import 'package:nueve_platos_cestari/config/platos.dart';
+import 'package:nueve_platos_cestari/domain/entities/tipo_conexion.dart';
 import 'package:get/get.dart';
 
 /// Envia el comando de cero a un plato (1..N) por TCP,
@@ -43,11 +47,13 @@ class ComandosPlato {
   }
 
   /// IP de origen de los datagramas UDP del plato. null si el plato no
-  /// existe o todavia no mando datos (`adreess` vale '0' hasta el primero).
+  /// existe, todavia no mando datos (`adreess` vale '0' hasta el primero) o la
+  /// conexion es BLE (`adreess` es una MAC, o la IP de antes de cambiar).
   static String? ipPlato(int plato) {
+    if (Get.find<ConfigController>().tipoConexion.value == TipoConexion.ble) return null;
     final tag = 'plato$plato';
     if (!Get.isRegistered<PesoController>(tag: tag)) return null;
     final ip = Get.find<PesoController>(tag: tag).pesoModel.adreess.trim();
-    return ip.isEmpty || ip == '0' ? null : ip;
+    return InternetAddress.tryParse(ip) == null ? null : ip;
   }
 }

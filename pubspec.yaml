@@ -38,6 +38,9 @@ dependencies:
   get: ^4.6.5
   udp: ^5.0.3
   http: ^1.6.0
+  # No pasar a la 2.x: cambio de licencia BSD a una propia, con condiciones para empresas.
+  flutter_blue_plus: ^1.36.8
+  device_info_plus: ^9.1.2
   permission_handler: null
   path_provider: ^2.0.9
   share_plus: ^7.0.2

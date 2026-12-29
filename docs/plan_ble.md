@@ -90,7 +90,7 @@ Va en un plan propio. Antes hay que definir qué celdas existen en cada cantidad
 ## Preguntas para el equipo de firmware
 
 La lista está en [protocolo_ble.md](protocolo_ble.md#falta-definir-con-firmware). Las respuestas 1 a 3 bloquean solo el paso 7;
-el resto se ajusta al responder. Hasta tener la 4, la celda DER se ve como inestable.
+el resto se ajusta al responder. La estabilidad de la celda DER sale de `estBalanza2`, observado en un equipo real.
 
 ## Riesgos
 

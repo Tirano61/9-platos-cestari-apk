@@ -44,9 +44,7 @@ class BleScaleParser {
       if (peso2 != null)
         2: ScaleReading(
           peso: peso2,
-          // Falta definir con firmware si estBalanza vale tambien para el
-          // canal 2: hasta entonces se muestra inestable.
-          estable: '0',
+          estable: _estable(json['estBalanza2']),
           // vbat es del equipo, que es el mismo para las dos celdas.
           tension: tension,
           sourceId: sourceId,
