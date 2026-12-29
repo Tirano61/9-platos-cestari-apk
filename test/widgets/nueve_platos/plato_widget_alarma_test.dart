@@ -97,4 +97,28 @@ void main() {
       expect(tester.getCenter(valor('▼')).dx, lessThan(tester.getCenter(valor('▲')).dx));
     });
   }
+
+  for (final bluetooth in [false, true]) {
+    testWidgets('Icono de conexion por ${bluetooth ? 'Bluetooth' : 'WiFi'}', (tester) async {
+      SizeScreen.sc().setSreenWidth(360);
+      SizeScreen.sc().setMinWidth(false);
+
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: PlatoWidget(
+            numPlato: 'J1 IZQ',
+            pesoPlato: '2410.00',
+            buttonKeyPlato: const ValueKey('2'),
+            conexionPlato: true,
+            bluetooth: bluetooth,
+            batery: 3,
+            estable: '1',
+          ),
+        ),
+      ));
+
+      expect(find.byIcon(Icons.bluetooth), bluetooth ? findsOneWidget : findsNothing);
+      expect(find.byIcon(Icons.wifi), bluetooth ? findsNothing : findsOneWidget);
+    });
+  }
 }

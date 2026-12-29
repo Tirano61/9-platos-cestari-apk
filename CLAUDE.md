@@ -227,7 +227,7 @@ lib/Pages/
                                    maxima solo lectura. Enviar calibracion valida (marca los invalidos y no
                                    envia), confirma, deshabilita mientras envia, avisa y vuelve a leer.
 lib/Widgets/                       Comunes: BottonBarApp, IconBottonBarWidget, WidgetButton,
-                                   ConnectionWidget, DialogBorrar (titulo, mensaje y onBorrar; cierra con
+                                   ConnectionWidget (icono WiFi o bluetooth), DialogBorrar (titulo, mensaje y onBorrar; cierra con
                                    true si borro) y TablaManiobra (plato, estatico, max, min, FC, % cap y
                                    estado con color; columnas al ancho del contenido, va en scroll horizontal).
 lib/generated/ + lib/l10n/         intl (en/es/pt) configurado pero casi sin uso (solo la clave "titulo").
@@ -324,7 +324,7 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
 - `test/Models/maniobra_export_test.dart`: orden de columnas y valores de `ManiobraModel.toExportRows` (ejemplo del documento, plato sin capacidad ni lecturas) y orden de `Exportar.filasEnsayos`.
 - `test/Models/recibir_peso_model_test.dart` y `test/widgets/home/batery_widget_test.dart`: batería.
 - `test/controllers/ensayo_controller_test.dart`: valores iniciales de `EnsayoController`, `iniciarEnsayo`, `tomarEstatico` (con `leerPesos` inyectado), `borrarEstatico`, iniciar / terminar / descartar maniobra (con `platos` inyectado), pantalla encendida durante la maniobra (con `pantallaEncendida` inyectado), guardado de las maniobras (con `ensayos` inyectado: un ensayo por tolva, umbral y capacidad copiados, reintento si falla) y `alarma` (peso actual, máximo durante la maniobra, sin capacidad, umbral del ensayo).
-- `test/widgets/nueve_platos/plato_widget_alarma_test.dart`: colores del título y el borde de `PlatoWidget` según `nivelAlarma`, en un teléfono chico sin desbordes, y el mínimo (izq) y máximo (der) dentro del plato (con valores y con `-`).
+- `test/widgets/nueve_platos/plato_widget_alarma_test.dart`: colores del título y el borde de `PlatoWidget` según `nivelAlarma`, en un teléfono chico sin desbordes, y el mínimo (izq) y máximo (der) dentro del plato (con valores y con `-`); ícono de conexión WiFi o Bluetooth.
 - `test/Models/calibracion_model_test.dart`: parseo clásico (ejemplo del documento con `correccion` entero) y ESP32 (ejemplo, tabla de `floatDesdeU64`, `type` que no es `u64`, `kgFiltroMov` truncado, sin `Configuracion.Balanza`), `toSaveQuery` (nombres, orden, `10.0`, sin capacidad), `completa` y `copyWith`.
 - `test/Models/maniobra_plato_test.dart`: factor de cresta, % cap y estado (ejemplo del documento, = umbral, = 100 %, > 100 %, capacidad vacía o 0, estático 0, sin lecturas, redondeo).
 - `test/widgets/nueve_platos/dialog_maniobra_test.dart`: `formatoDuracion` y el diálogo con la tabla en un teléfono angosto.
@@ -342,7 +342,6 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
 
 ## Pendientes conocidos
 
-- `ConnectionWidget` muestra siempre un ícono de WiFi (solo visual, heredado de cuando había BLE).
 - No hay pruebas automáticas de UDP ni de la base real (sqflite); se prueban con las balanzas en un teléfono (ver la verificación en `docs/plan_9_platos.md` y `docs/plan_ensayo.md`).
 
 ## Legacy y trampas

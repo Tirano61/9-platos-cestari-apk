@@ -100,6 +100,9 @@ Los comandos del canal 1 no cambian. Los del canal 2 son los mismos con un `2`:
 | Enviar cero | `AT+CERO\r\n` | `AT+CERO2\r\n` |
 | Pedir calibracion | `AT+CELDACFG?\r\n` | `AT+CELDACFG2?\r\n` |
 
+Probado el 29/12/2026 desde la app: en un equipo de dos canales, `AT+CERO2` puso en cero solo la celda del canal 2 y
+`AT+CERO` solo la del canal 1; en uno de un canal, `AT+CERO` puso en cero su celda.
+
 ### Observado en equipos reales
 Capturado el 29/12/2026 con la app, 10 s por equipo. Es lo que mandan estos equipos de prueba; falta que firmware lo
 confirme como definitivo.

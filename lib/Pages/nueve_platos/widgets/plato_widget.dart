@@ -23,6 +23,7 @@ class PlatoWidget extends StatelessWidget {
     required this.pesoPlato,
     required this.buttonKeyPlato,
     required this.conexionPlato,
+    this.bluetooth = false,
     required this.batery,
     required this.estable,
     this.estatico = '',
@@ -37,6 +38,8 @@ class PlatoWidget extends StatelessWidget {
   final String pesoPlato;
   final ValueKey buttonKeyPlato;
   final bool conexionPlato;
+  /// true si la conexion configurada es Bluetooth (cambia el icono).
+  final bool bluetooth;
   final String estable;
   /// Peso estatico de referencia ('' si no se tomo).
   final String estatico;
@@ -160,7 +163,7 @@ class PlatoWidget extends StatelessWidget {
                 ),
               ),
               // Estado de la conexión
-              ConnectionWidget(connection: conexionPlato, colorConectado: ThemeApp.pesajeConectado),       
+              ConnectionWidget(connection: conexionPlato, bluetooth: bluetooth, colorConectado: ThemeApp.pesajeConectado),       
             ],
           )
         ),
