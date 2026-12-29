@@ -40,6 +40,13 @@ class ConexionFalsa implements ConexionBle {
     comandos.add(comando);
   }
 
+  final _respuestas = StreamController<List<int>>.broadcast(sync: true);
+
+  @override
+  Future<Stream<List<int>>> respuestas() async => _respuestas.stream;
+
+  void responder(String texto) => _respuestas.add(utf8.encode(texto));
+
   void mandar(String json) => _tramas.add(utf8.encode(json));
 }
 

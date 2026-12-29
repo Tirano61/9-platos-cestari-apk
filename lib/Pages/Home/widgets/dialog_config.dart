@@ -85,6 +85,13 @@ class _DialogConfigState extends State<DialogConfig> {
     });
   }
 
+  static const _avisoGuardar = 'Guardá con OK para poder calibrar';
+
+  /// La calibracion va por la conexion guardada, no por la que se esta editando.
+  bool get _tipoGuardado => _tipo == puertoGetxController.tipoConexion.value;
+
+  void _calibrar(int plato) => Navigator.pushNamed(context, 'calibracion', arguments: plato);
+
   List<Widget> _camposPuertos() => [
     for (var n = 1; n <= cantidadPlatos; n++) ...[
       if (n > 1) const SizedBox(height: 12),
@@ -102,12 +109,8 @@ class _DialogConfigState extends State<DialogConfig> {
             key: ValueKey('calibrar_$n'),
             icon: const Icon(Icons.tune),
             color: ThemeApp.colorPesoPlatos,
-            tooltip: 'Calibrar ${nombrePlato(n)}',
-            onPressed: () => Navigator.pushNamed(
-              context,
-              'calibracion',
-              arguments: n,
-            ),
+            tooltip: _tipoGuardado ? 'Calibrar ${nombrePlato(n)}' : _avisoGuardar,
+            onPressed: _tipoGuardado ? () => _calibrar(n) : null,
           ),
         ],
       ),
@@ -125,8 +128,10 @@ class _DialogConfigState extends State<DialogConfig> {
     final vinculado = _equipos[equipo];
     final lugar = nombreEquipoBle(equipo);
     final platos = platosDelEquipo(equipo);
+    final guardado = _tipoGuardado &&
+        vinculado?.direccion == puertoGetxController.vinculadoBle(equipo)?.direccion;
 
-    return ListTile(
+    final fila = ListTile(
       contentPadding: EdgeInsets.zero,
       // El enganche es una sola celda, con el mismo nombre.
       title: Text(platos.length > 1 ? '$lugar: ${platos.map(nombrePlato).join(' y ')}' : lugar),
@@ -153,6 +158,32 @@ class _DialogConfigState extends State<DialogConfig> {
           ),
         ],
       ),
+    );
+    if (vinculado == null) return fila;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        fila,
+        if (guardado)
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final n in platos)
+                TextButton.icon(
+                  key: ValueKey('calibrar_$n'),
+                  icon: const Icon(Icons.tune),
+                  label: Text('Calibración ${nombrePlato(n)}'),
+                  onPressed: () => _calibrar(n),
+                ),
+            ],
+          )
+        else
+          const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: Text(_avisoGuardar, style: TextStyle(fontSize: 12)),
+          ),
+      ],
     );
   }
 

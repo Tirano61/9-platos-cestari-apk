@@ -156,6 +156,35 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('calibra cada celda del equipo guardado; sin guardar, no', (tester) async {
+      Get.find<ConfigController>()
+        ..tipoConexion.value = TipoConexion.ble
+        ..equiposBle.add(
+            const EquipoBleModel(equipo: 2, direccion: 'AA:01', nombre: 'Equipo A'));
+      await _abrir(tester, alto: 1200, buscarEquipos: () => Stream.value(vistos));
+      expect(find.byIcon(Icons.tune), findsNWidgets(2)); // platos 2 y 3
+
+      await tester.tap(_boton(3));
+      await tester.pumpAndSettle();
+      expect(find.text('calibracion 3'), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      // Otro equipo sin guardar: la app sigue conectada al anterior.
+      await tester.tap(buscar(2));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Equipo B'));
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.tune), findsNothing);
+      expect(find.text('Guardá con OK para poder calibrar'), findsOneWidget);
+
+      // WiFi sin guardar: tampoco.
+      await tester.tap(find.text('WiFi'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<IconButton>(_boton(1)).onPressed, isNull);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('sin permisos avisa y permite buscar de nuevo', (tester) async {
       var busquedas = 0;
       Get.find<ConfigController>().tipoConexion.value = TipoConexion.ble;

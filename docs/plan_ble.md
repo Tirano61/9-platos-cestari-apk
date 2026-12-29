@@ -75,9 +75,12 @@ FuentePeso (interfaz) ──┬── FuenteUdp  (código UDP actual, movido)
 - `lib/helpers/comandos_plato.dart`: según la conexión, TCP como hoy, o `AT+CERO\r\n` / `AT+CERO2\r\n` por BLE. El cero general y el borrado del estático quedan iguales.
 - Test: comando correcto por plato y ningún envío si la celda no recibe datos.
 
-### 7. `calibracionBle` (bloqueado por firmware)
-- Lectura con `AT+CELDACFG?` / `AT+CELDACFG2?`, y envío. `CalibracionPage` pasa a usar una interfaz con versión WiFi y versión BLE.
+### 7a. `leerCalibracionBle`
+- Lectura con `AT+CELDACFG?` / `AT+CELDACFG2?`. `CalibracionPage` muestra la calibración de cada celda, solo lectura.
 - BLE trae 9 campos: no tiene "Corrección" ni "Kg reset hold", y suma la capacidad máxima. El formulario muestra los que correspondan.
+
+### 7b. `calibracionBle` (bloqueado por firmware)
+- Envío de la calibración: los campos pasan a ser editables también por BLE.
 - No se empieza hasta tener las respuestas 1 a 3.
 
 ### 8. `manualBle`: cierre
@@ -89,7 +92,7 @@ Va en un plan propio. Antes hay que definir qué celdas existen en cada cantidad
 
 ## Preguntas para el equipo de firmware
 
-La lista está en [protocolo_ble.md](protocolo_ble.md#falta-definir-con-firmware). Las respuestas 1 a 3 bloquean solo el paso 7;
+La lista está en [protocolo_ble.md](protocolo_ble.md#falta-definir-con-firmware). Las respuestas 1 a 3 bloquean solo el paso 7b;
 el resto se ajusta al responder. La estabilidad de la celda DER sale de `estBalanza2`, observado en un equipo real.
 
 ## Riesgos

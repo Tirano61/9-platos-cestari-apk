@@ -44,5 +44,9 @@ abstract class ConexionBle {
   /// Escribe [comando] (AT, con su terminador). Lanza si no se pudo.
   Future<void> enviar(String comando);
 
+  /// Respuestas a los comandos: llegan por otra caracteristica que el peso. Se
+  /// activa al pedirla por primera vez. Lanza si no se pudo.
+  Future<Stream<List<int>>> respuestas();
+
   Future<void> cerrar();
 }

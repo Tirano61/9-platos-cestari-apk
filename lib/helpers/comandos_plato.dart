@@ -6,6 +6,8 @@ import 'package:nueve_platos_cestari/Providers/tcp_conexion.dart';
 import 'package:nueve_platos_cestari/config/platos.dart';
 import 'package:nueve_platos_cestari/data/ble/servicio_ble.dart';
 import 'package:nueve_platos_cestari/domain/entities/tipo_conexion.dart';
+import 'package:nueve_platos_cestari/models/calibracion/calibracion_ble_model.dart';
+import 'package:nueve_platos_cestari/models/calibracion/calibracion_model.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
@@ -34,6 +36,13 @@ class ComandosPlato {
       if (!await enviarCero(plato)) fallidos.add(plato);
     }
     return fallidos;
+  }
+
+  /// Pide por BLE la calibracion de la celda de [plato]. null si no esta
+  /// mandando peso, no respondio o la respuesta no se entiende.
+  static Future<CalibracionModel?> leerCalibracionBle(int plato) async {
+    final valores = await ble.pedirCalibracion(equipo: equipoBle(plato), canal: canalBle(plato));
+    return valores == null ? null : CalibracionBleModel.parsear(valores);
   }
 
   static bool get _esBle =>

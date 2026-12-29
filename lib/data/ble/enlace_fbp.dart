@@ -282,6 +282,15 @@ class _ConexionFbp implements ConexionBle {
   }
 
   @override
+  Future<Stream<List<int>>> respuestas() async {
+    // El equipo responde por la misma caracteristica en la que se escribe.
+    final escritura = _escritura;
+    if (escritura == null) throw StateError('el equipo no tiene la caracteristica de escritura');
+    if (!escritura.isNotifying) await escritura.setNotifyValue(true, timeout: 5);
+    return escritura.onValueReceived;
+  }
+
+  @override
   Future<void> cerrar() async {
     try {
       await _device.disconnect();

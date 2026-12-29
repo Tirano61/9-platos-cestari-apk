@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:nueve_platos_cestari/Pages/calibracion/calibracion_page.dart';
 import 'package:nueve_platos_cestari/Providers/calibracion_wifi.dart';
+import 'package:nueve_platos_cestari/models/calibracion/calibracion_ble_model.dart';
 import 'package:nueve_platos_cestari/models/calibracion/calibracion_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -217,6 +218,39 @@ void main() {
 
     expect(find.text('No se pudo enviar la calibración.'), findsOneWidget);
     expect(servicio.leidas, hasLength(2));
+  });
+
+  testWidgets('Por Bluetooth muestra los campos solo lectura, sin enviar', (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final pedidos = <int>[];
+    final lecturas = [null, CalibracionBleModel.parsear('4000,6000,2000,0.01,6,200.00,10,2,1000')];
+    await tester.pumpWidget(MaterialApp(
+      home: CalibracionPage(
+        plato: 3,
+        bluetooth: true,
+        ipPlato: (_) => fail('no usa la IP'),
+        leerBle: (plato) async {
+          pedidos.add(plato);
+          return lecturas.removeAt(0);
+        },
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Revisá que la celda esté conectada'), findsOneWidget);
+
+    await _tocar(tester, 'Leer de nuevo');
+    expect(pedidos, [3, 3]);
+    expect(find.text('Calibración J1 DER'), findsOneWidget);
+    expect(_texto(tester, 'celdas'), '6000');
+    expect(_texto(tester, 'gkfiltro'), '200.0');
+    expect(_texto(tester, 'capacidad_maxima'), '4000.0');
+    expect(find.byKey(const ValueKey('campo_correccion')), findsNothing);
+    expect(find.byKey(const ValueKey('campo_resethold')), findsNothing);
+    expect(tester.widgetList<TextField>(find.byType(TextField)).every((c) => c.readOnly), true);
+    expect(find.text('Enviar calibración'), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('Cancelar la confirmacion no envia', (tester) async {
