@@ -120,6 +120,8 @@ Un canal (`StOne-nuevo Ble`):
   una y otra).
 - El canal 2 trae su estabilidad en `estBalanza2`, y tambien `tara2`. La app usa `estBalanza2` para la celda DER.
 - `vbat` viene una sola vez: `0.00` en el de dos canales y `4.85` en el otro, fuera del rango 3,0 a 4,2.
+- La caracteristica de escritura (`ABF2`) acepta escritura con respuesta y tambien tiene Notify: puede que las respuestas
+  a los comandos lleguen por ahi y no por `ABF1`. MTU 512.
 
 ### Falta definir con firmware
 No implementar nada de esta lista por suposicion:

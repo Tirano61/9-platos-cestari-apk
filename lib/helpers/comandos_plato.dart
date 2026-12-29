@@ -4,17 +4,24 @@ import 'package:nueve_platos_cestari/Controllers/config_controller.dart';
 import 'package:nueve_platos_cestari/Controllers/peso_controller.dart';
 import 'package:nueve_platos_cestari/Providers/tcp_conexion.dart';
 import 'package:nueve_platos_cestari/config/platos.dart';
+import 'package:nueve_platos_cestari/data/ble/servicio_ble.dart';
 import 'package:nueve_platos_cestari/domain/entities/tipo_conexion.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
-/// Envia el comando de cero a un plato (1..N) por TCP,
-/// a la IP desde la que llegan los datagramas UDP del plato.
+/// Envia el comando de cero a un plato (1..N) por la conexion configurada: por
+/// TCP a la IP desde la que llegan sus datagramas UDP, o por BLE a su equipo.
 ///
 /// Devuelve false si el comando no se pudo enviar.
 class ComandosPlato {
   const ComandosPlato._();
 
+  /// Los tests ponen el suyo.
+  @visibleForTesting
+  static ServicioBle ble = ServicioBle.instancia;
+
   static Future<bool> enviarCero(int plato) {
+    if (_esBle) return ble.enviarCero(equipo: equipoBle(plato), canal: canalBle(plato));
     return _enviarTcp(plato, (conexion) => conexion.enviarCero());
   }
 
@@ -28,6 +35,9 @@ class ComandosPlato {
     }
     return fallidos;
   }
+
+  static bool get _esBle =>
+      Get.find<ConfigController>().tipoConexion.value == TipoConexion.ble;
 
   static Future<bool> _enviarTcp(
     int plato,
@@ -50,7 +60,7 @@ class ComandosPlato {
   /// existe, todavia no mando datos (`adreess` vale '0' hasta el primero) o la
   /// conexion es BLE (`adreess` es una MAC, o la IP de antes de cambiar).
   static String? ipPlato(int plato) {
-    if (Get.find<ConfigController>().tipoConexion.value == TipoConexion.ble) return null;
+    if (_esBle) return null;
     final tag = 'plato$plato';
     if (!Get.isRegistered<PesoController>(tag: tag)) return null;
     final ip = Get.find<PesoController>(tag: tag).pesoModel.adreess.trim();
