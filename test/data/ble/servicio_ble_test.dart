@@ -190,6 +190,55 @@ void main() {
     });
   });
 
+  group('pedirCalibracion', () {
+    test('Cada canal con su comando y su respuesta, aunque llegue partida', () async {
+      await iniciarTodos([2, 3]);
+      final conexion = enlace.conexiones.single..mandar('{"peso":10,"peso2":20}');
+
+      final canal2 = servicio.pedirCalibracion(equipo: 2, canal: 2);
+      await pumpEventQueue();
+      expect(conexion.comandos, ['AT+CELDACFG2?\r\n']);
+      conexion.responder('AT+CELDACFG=1,1\r\n'); // la del otro canal no cuenta
+      conexion.responder('AT+CELDACFG2=4000,60');
+      conexion.responder('00\r\n');
+      expect(await canal2, '4000,6000');
+
+      final canal1 = servicio.pedirCalibracion(equipo: 2, canal: 1);
+      await pumpEventQueue();
+      expect(conexion.comandos.last, 'AT+CELDACFG?\r\n');
+      conexion.responder('AT+CELDACFG2=2,2\r\nAT+CELDACFG=3,3\r\n');
+      expect(await canal1, '3,3');
+    });
+
+    test('Una celda sin peso o un equipo cortado no reciben el pedido', () async {
+      await iniciarTodos([2, 3]);
+      final conexion = enlace.conexiones.single..mandar('{"peso":10}');
+      expect(await servicio.pedirCalibracion(equipo: 2, canal: 2), isNull);
+      expect(await servicio.pedirCalibracion(equipo: 3, canal: 1), isNull);
+      conexion.fallaEnvio = true;
+      expect(await servicio.pedirCalibracion(equipo: 2, canal: 1), isNull);
+      expect(conexion.comandos, isEmpty);
+    });
+
+    testWidgets('Sin respuesta devuelve null a los 5 s', (tester) async {
+      crear();
+      unawaited(iniciar(1));
+      await tester.pump(const Duration(milliseconds: 1));
+      enlace.conexiones.single.mandar('{"peso":10}');
+      var termino = false;
+      String? valores = 'x';
+      unawaited(servicio.pedirCalibracion(equipo: 1, canal: 1).then((v) {
+        termino = true;
+        valores = v;
+      }));
+      await tester.pump(const Duration(seconds: 4));
+      expect(termino, false);
+      await tester.pump(const Duration(seconds: 2));
+      expect(termino, true);
+      expect(valores, isNull);
+    });
+  });
+
   testWidgets('El timer del plato sin peso2 no corta la conexion del otro', (tester) async {
     crear(); // dentro del reloj falso de testWidgets
     final platos = [

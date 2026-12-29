@@ -11,6 +11,7 @@ import 'package:nueve_platos_cestari/Pages/inicio_ensayo/inicio_ensayo_page.dart
 import 'package:nueve_platos_cestari/Pages/nueve_platos/nueve_platos_page.dart';
 import 'package:nueve_platos_cestari/config/SizeScreen.dart';
 import 'package:nueve_platos_cestari/config/theme.dart';
+import 'package:nueve_platos_cestari/domain/entities/tipo_conexion.dart';
 import 'package:nueve_platos_cestari/generated/l10n.dart';
 import 'package:nueve_platos_cestari/models/config_model.dart';
 import 'package:flutter/material.dart';
@@ -127,6 +128,7 @@ class _MyAppState extends State<MyApp> {
         // El numero de plato va en los arguments.
         'calibracion' : (context) => CalibracionPage(
           plato: ModalRoute.of(context)!.settings.arguments as int,
+          bluetooth: Get.find<ConfigController>().tipoConexion.value == TipoConexion.ble,
         ),
       }
     );

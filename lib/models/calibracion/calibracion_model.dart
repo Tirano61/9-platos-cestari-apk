@@ -5,10 +5,14 @@ enum FirmwareCalibracion {
 
   /// `GET /configjson?json=1`, JSON anidado con `{type, value}`.
   esp32,
+
+  /// Por Bluetooth, `AT+CELDACFG?`. No manda [CalibracionModel.correccion] ni
+  /// [CalibracionModel.kgResetHold].
+  ble,
 }
 
-/// Calibracion de un plato, comun a los dos firmwares (seccion 2.4 de
-/// docs/CALIBRACION_WIFI.md). Es lo que muestra la pantalla y lo que se envia
+/// Calibracion de un plato, comun a los dos firmwares WiFi (seccion 2.4 de
+/// docs/CALIBRACION_WIFI.md) y a BLE. Es lo que muestra la pantalla y lo que se envia
 /// con `/save`. Un campo queda null si el firmware no lo mando.
 class CalibracionModel {
   const CalibracionModel({
@@ -34,7 +38,9 @@ class CalibracionModel {
   final int? conversiones;
   final int? recortes;
   final int? ventanaMovil;
-  final int? kgFiltro;
+
+  /// Entero por WiFi; con decimales por BLE.
+  final num? kgFiltro;
   final double? correccion;
   final int? tiempoEstable;
   final double? kgResetHold;
@@ -85,7 +91,7 @@ class CalibracionModel {
     int? conversiones,
     int? recortes,
     int? ventanaMovil,
-    int? kgFiltro,
+    num? kgFiltro,
     double? correccion,
     int? tiempoEstable,
     double? kgResetHold,
