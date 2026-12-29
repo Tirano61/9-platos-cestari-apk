@@ -1,0 +1,170 @@
+# Protocolo BLE de balanza
+
+Este documento describe el firmware actual, de **un canal**. Lo que cambia con el firmware de dos canales (todavia en
+desarrollo) esta en [Equipos de dos canales](#equipos-de-dos-canales).
+
+## UUID de conexion
+```dart
+final Guid serviceNotifyUuid       = Guid("0000ABF0-0000-1000-8000-00805F9B34FB");
+final Guid caracteristicNotifyUuid = Guid("0000ABF1-0000-1000-8000-00805F9B34FB");
+final Guid serviceWriteUuid        = Guid("0000ABF6-0000-1000-8000-00805F9B34FB");
+final Guid caracteristicWriteUuid  = Guid("0000ABF2-0000-1000-8000-00805F9B34FB");
+```
+
+Uso:
+- Notify: recepcion de peso/estado.
+- Write: envio de comandos AT.
+
+## Formato de entrada
+El dispositivo BLE envia un JSON con esta estructura:
+
+```json
+{"tara":null,"hold":null,"vbat":null,"peso":35,"estBalanza":0,"humedad":60,"sensorInduc":0}
+```
+
+## Campos
+- tara: tara reportada por la balanza (puede ser null).
+- hold: estado interno de hold (puede ser null).
+- vbat: voltaje de bateria (puede ser null).
+- peso: peso actual.
+- estBalanza: estado de estabilidad de la balanza.
+- humedad: humedad reportada por el dispositivo.
+- sensorInduc: estado del sensor inductivo.
+
+## Valores de estBalanza
+- 0: inestable
+- 1: estable
+- 2: calculando estabilidad
+- 3: holdeado
+- 4: en cero
+- 5: en pausa
+
+## Comandos BLE
+- Enviar cero: `AT+CERO\r\n`
+- Enviar lock: `AT+PAUSA\r\n`
+- Enviar tara: `AT+TARA\r\n`
+- Pedir calibracion: `AT+CELDACFG?\r\n`
+
+## Respuesta de calibracion
+La balanza responde por BLE con un texto como:
+
+```text
+AT+CELDACFG=4000,6000,2000,0.01,6,200.00,10,2,1000
+```
+
+Campos en orden:
+1. Capacidad maxima
+2. Total de celdas
+3. Sensibilidad
+4. Divisiones
+5. Ventana movil
+6. Kg reset filtro movimiento
+7. Conversiones
+8. Recortes
+9. Tiempo de estabilidad
+
+Rangos:
+- Capacidad maxima: 1 - 999999
+- Total de celdas: 1 - 999999
+- Sensibilidad: 500 - 5000
+- Divisiones: 0.01 - 999.9
+- Ventana movil: 1 - 30
+- Kg reset filtro movimiento: 1 - Capacidad maxima
+- Conversiones: 1 - 80
+- Recortes: 1 - 40
+- Tiempo de estabilidad: 100 - 5000
+
+## Equipos de dos canales
+Cada equipo BLE lleva dos celdas, una por canal, salvo el del enganche, que lleva una sola. Para el usuario es
+transparente: la app sigue mostrando una celda por plato.
+
+| Equipo | Canal 1 | Canal 2 |
+|---|---|---|
+| 1 | Plato 1, ENGANCHE | - |
+| 2 | Plato 2, J1 IZQ | Plato 3, J1 DER |
+| 3 | Plato 4, J2 IZQ | Plato 5, J2 DER |
+| 4 | Plato 6, J3 IZQ | Plato 7, J3 DER |
+| 5 | Plato 8, J4 IZQ | Plato 9, J4 DER |
+
+### Definido
+El peso del canal 2 llega en el mismo JSON, en la clave `peso2`:
+
+```json
+{"tara":null,"hold":null,"vbat":null,"peso":35,"peso2":40,"estBalanza":0,"humedad":60,"sensorInduc":0}
+```
+
+Los comandos del canal 1 no cambian. Los del canal 2 son los mismos con un `2`:
+
+| Accion | Canal 1 | Canal 2 |
+|---|---|---|
+| Enviar cero | `AT+CERO\r\n` | `AT+CERO2\r\n` |
+| Pedir calibracion | `AT+CELDACFG?\r\n` | `AT+CELDACFG2?\r\n` |
+
+### Falta definir con firmware
+No implementar nada de esta lista por suposicion:
+
+1. Comando para **enviar** la calibracion: formato, y como es para cada canal.
+2. Respuesta de calibracion del canal 2: si empieza con `AT+CELDACFG2=`, y si llega por la misma caracteristica Notify
+   que el peso.
+3. Si al guardar la calibracion el equipo confirma, y si se reinicia y corta el BLE.
+4. Estabilidad del canal 2: si viene aparte (por ejemplo `estBalanza2`) o `estBalanza` es comun a los dos canales.
+5. `vbat`: si es una sola para los dos canales, y si esta en voltios entre 3,0 y 4,2.
+6. Si `peso2` viene siempre en el equipo de dos canales, y que llega si la celda 2 esta desconectada o falla.
+7. Si el equipo del enganche usa el firmware de un canal, o el de dos sin `peso2`.
+8. Si cada JSON llega entero en una sola notificacion, y cada cuantos ms se manda.
+9. Si `AT+CERO` y `AT+CERO2` responden algo.
+
+## Compatibilidad con la app actual
+La app hoy consume principalmente estos parametros:
+- peso
+- tara
+- estable
+
+Para mantener compatibilidad:
+- peso se toma de peso.
+- tara se toma de tara; si viene null, usar "0".
+- estable se deriva de estBalanza para el flujo actual:
+  - "1" cuando estBalanza == 1 (estable)
+  - "5" cuando estBalanza == 5 (pausa/lock visual en BLE)
+  - "0" cuando estBalanza == 3 (hold sin lock visual)
+  - "0" para cualquier otro valor
+
+Adicionalmente, se recomienda conservar el valor original de estBalanza para futuras pantallas/estados BLE.
+
+## Ejemplo de mapeo
+Entrada BLE:
+
+```json
+{"tara":null,"hold":null,"vbat":null,"peso":35,"estBalanza":0,"humedad":60,"sensorInduc":0}
+```
+
+Salida compatible actual:
+- peso = "35"
+- tara = "0"
+- estable = "0"
+
+Ejemplo con estado hold:
+
+Entrada BLE:
+
+```json
+{"tara":12,"hold":1,"vbat":3.9,"peso":35,"estBalanza":3,"humedad":60,"sensorInduc":0}
+```
+
+Salida compatible actual:
+- peso = "35"
+- tara = "12"
+- estable = "0"
+
+Ejemplo con lock visual BLE:
+
+Entrada BLE:
+
+```json
+{"tara":12,"hold":0,"vbat":3.9,"peso":35,"estBalanza":5,"humedad":60,"sensorInduc":0}
+```
+
+Salida compatible actual:
+- peso = "35"
+- tara = "12"
+- estable = "5"

@@ -17,7 +17,7 @@ App Flutter (Android es el único target real) para pesar una tolva de 3 ejes de
 
 - Plato 1: enganche. Platos 2..9: 4 **juegos** de celdas izq/der (J1 = 2/3 … J4 = 8/9). Los juegos no corresponden a ejes.
 - Cálculos: peso y % de cada plato, subtotal y % de cada juego, lado izq (2+4+6+8) y lado der (3+5+7+9) con su % (`CalculosController`; la pantalla de pesaje ya no los muestra), y total. El enganche no suma a ningún lado.
-- Conexión **solo WiFi UDP**: cada plato emite datagramas a su puerto (8001..8009 por defecto). El cero se manda por TCP a la IP del plato. No hay BLE ni reset hold.
+- Conexión **solo WiFi UDP**: cada plato emite datagramas a su puerto (8001..8009 por defecto). El cero se manda por TCP a la IP del plato. No hay reset hold. La conexión por BLE está en desarrollo ([docs/plan_ble.md](docs/plan_ble.md)); todavía no hay código BLE.
 
 Identidad:
 
@@ -30,8 +30,8 @@ La app no va al Play Store. Nació como copia de "Cuatro Platos" y se reformó e
 
 ## Ramas y flujo de trabajo
 
-- `main` es la rama principal (`origin/main`) y la base de todos los PRs.
-- Flujo: rama feature corta con nombre camelCase → PR → merge a `main`. Commits en español, una línea.
+- Mientras dure el trabajo de BLE, la rama default en GitHub y la base de todos los PRs es `conexionBLE` (`origin/conexionBLE`). `main` no se toca hasta que el BLE esté terminado y probado.
+- Flujo: rama feature corta con nombre camelCase que sale de `conexionBLE` → PR → merge a `conexionBLE`. Commits en español, una línea.
 - Remotos:
   - `origin` = Balanzas-Hook/9-platos-cestari-apk;
   - `gittirano` = Tirano61/9-platos-cestari-apk (espejo).
@@ -321,3 +321,7 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
   envío (`/save`) de la calibración del indicador.
 - `docs/plan_calibracion.md`: plan de la calibración de cada plato por WiFi (modelos de parseo, servicio HTTP,
   pantalla de calibración y botón en la configuración). Se implementa de a un paso por PR.
+- `docs/protocolo_ble.md`: protocolo BLE (UUID, JSON de peso, comandos AT), lo definido para los equipos de dos canales y
+  la lista de lo que falta definir con el equipo de firmware.
+- `docs/plan_ble.md`: plan **en curso** de la conexión por BLE. Se implementa de a un paso por PR; leer el paso pedido
+  antes de empezar.
