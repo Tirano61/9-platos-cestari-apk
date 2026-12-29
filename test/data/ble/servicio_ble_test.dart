@@ -47,6 +47,9 @@ class _EnlaceFalso implements EnlaceBle {
   int intentos = 0;
 
   @override
+  Stream<List<EquipoBleVisto>> buscar() => const Stream.empty();
+
+  @override
   Future<ConexionBle> conectar(String direccion) async {
     intentos++;
     if (++enCurso > 1) _errores.add('dos conexiones a la vez');
