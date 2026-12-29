@@ -35,7 +35,7 @@ class PesoController extends GetxController{
       ),
       ble: FuenteBle(
         plato: plato,
-        direccion: () => config().direccionBle(equipoBle(plato)),
+        direccion: () => config().vinculadoBle(equipoBle(plato))?.direccion,
       ),
     );
   }

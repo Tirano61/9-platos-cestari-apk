@@ -17,10 +17,10 @@ class ConfigController extends GetxController{
   /// Equipos BLE vinculados.
   final equiposBle = <EquipoBleModel>[].obs;
 
-  /// Direccion del equipo BLE numero [equipo], o null si no esta vinculado.
-  String? direccionBle(int equipo){
+  /// Equipo BLE numero [equipo], o null si no esta vinculado.
+  EquipoBleModel? vinculadoBle(int equipo){
     for (final vinculado in equiposBle) {
-      if (vinculado.equipo == equipo) return vinculado.direccion;
+      if (vinculado.equipo == equipo) return vinculado;
     }
     return null;
   }
