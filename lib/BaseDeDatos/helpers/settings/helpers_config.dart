@@ -40,7 +40,7 @@ class HelpersConfig{
         SnackBar(content: const Text('No se pudo guardar.'),backgroundColor: ThemePlatos.errorColor,)
       );
     }else{
-      Get.find<ConfigController>().setPuertos(config.puertos);
+      Get.find<ConfigController>().setConfig(config);
       _refreshScaleConnections();
       scafold.showSnackBar(
         SnackBar(content: const Text('Datos guardados correctamente !!!'),backgroundColor:ThemePlatos.positiveColor,),
@@ -61,7 +61,7 @@ class HelpersConfig{
         SnackBar(content: const Text('No se pudo guardar.'),backgroundColor: ThemePlatos.errorColor,)
       );
     }else{
-      Get.find<ConfigController>().setPuertos(config.puertos);
+      Get.find<ConfigController>().setConfig(config);
       _refreshScaleConnections();
       scafold.showSnackBar(
         SnackBar(content: const Text('Datos guardados correctamente !!!'),backgroundColor:ThemePlatos.positiveColor,),

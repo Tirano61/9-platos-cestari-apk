@@ -68,7 +68,7 @@ class _MyAppState extends State<MyApp> {
       final service = ServiceConfig(DBconeccion.db);
       await service.insertarConfig(config);
     }else{
-      puertos.setPuertos(resp[0].puertos);
+      puertos.setConfig(resp[0]);
     }
 
     for (final plato in platos) {
