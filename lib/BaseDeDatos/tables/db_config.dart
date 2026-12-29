@@ -1,6 +1,7 @@
 
 import 'package:nueve_platos_cestari/BaseDeDatos/helpers/settings/first_data.dart';
 import 'package:nueve_platos_cestari/config/platos.dart';
+import 'package:nueve_platos_cestari/domain/entities/tipo_conexion.dart';
 
 class DBconfig{
 
@@ -11,9 +12,20 @@ class DBconfig{
   /// Columna con el puerto del plato [plato]: 'plato1'..'plato9'.
   static String fconPlato(int plato) => 'plato$plato';
 
+  /// Columna con el TipoConexion ('udp' o 'ble').
+  static const String fconTipoConexion = 'tipo_conexion';
+
+  static final String _defTipoConexion =
+      "$fconTipoConexion text NOT NULL DEFAULT '${TipoConexion.udp.name}'";
+
   static final String createTableConfig = "CREATE TABLE $tableNameConfig ("
       "$fconId INTEGER PRIMARY KEY AUTOINCREMENT, "
-      "${[for (var n = 1; n <= cantidadPlatos; n++) '${fconPlato(n)} text'].join(', ')});";
+      "${[for (var n = 1; n <= cantidadPlatos; n++) '${fconPlato(n)} text'].join(', ')}, "
+      "$_defTipoConexion);";
+
+  /// SQL que agrega tipo_conexion a una tconfig anterior a la v5: queda en WiFi.
+  static final String agregarTipoConexion =
+      "ALTER TABLE $tableNameConfig ADD COLUMN $_defTipoConexion;";
 
   /// SQL que agrega a tconfig las columnas de plato que no estan en
   /// [columnasExistentes], con el puerto por defecto. Una base creada con la

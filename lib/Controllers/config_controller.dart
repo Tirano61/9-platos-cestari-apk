@@ -1,4 +1,7 @@
 import 'package:nueve_platos_cestari/BaseDeDatos/helpers/settings/first_data.dart';
+import 'package:nueve_platos_cestari/domain/entities/tipo_conexion.dart';
+import 'package:nueve_platos_cestari/models/config_model.dart';
+import 'package:nueve_platos_cestari/models/equipo_ble_model.dart';
 import 'package:get/get.dart';
 
 class ConfigController extends GetxController{
@@ -8,6 +11,12 @@ class ConfigController extends GetxController{
     for (final puerto in puertosPorDefecto) puerto.obs,
   ];
 
+  /// Conexion elegida para todos los platos.
+  final tipoConexion = TipoConexion.udp.obs;
+
+  /// Equipos BLE vinculados.
+  final equiposBle = <EquipoBleModel>[].obs;
+
   int get cantidadPlatos => _puertos.length;
 
   /// Puerto del plato [plato] (1..cantidadPlatos).
@@ -16,6 +25,13 @@ class ConfigController extends GetxController{
   }
   setPuerto(int plato, String puerto){
     _puertos[plato - 1].value = puerto;
+  }
+
+  /// Copia a los Rx la configuracion guardada.
+  setConfig(ConfigModel config){
+    setPuertos(config.puertos);
+    tipoConexion.value = config.tipoConexion;
+    equiposBle.assignAll(config.equiposBle);
   }
 
   /// Copia a los Rx los puertos de [puertos] (indice 0 = plato 1).

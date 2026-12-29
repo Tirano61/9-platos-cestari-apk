@@ -16,4 +16,10 @@ void main() {
   test('Tabla completa: no hay nada que agregar', () {
     expect(DBconfig.completarColumnas(['id', for (var n = 1; n <= 9; n++) 'plato$n']), isEmpty);
   });
+
+  test('v5: tipo_conexion se agrega en udp, igual que en una base nueva', () {
+    const columna = "tipo_conexion text NOT NULL DEFAULT 'udp'";
+    expect(DBconfig.agregarTipoConexion, 'ALTER TABLE tconfig ADD COLUMN $columna;');
+    expect(DBconfig.createTableConfig, endsWith('plato9 text, $columna);'));
+  });
 }
