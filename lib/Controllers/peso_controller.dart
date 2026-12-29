@@ -1,71 +1,48 @@
 
 import 'dart:async';
 import 'package:nueve_platos_cestari/Controllers/config_controller.dart';
-import 'package:nueve_platos_cestari/data/udp/udp_scale_parser.dart';
+import 'package:nueve_platos_cestari/data/udp/fuente_udp.dart';
 import 'package:nueve_platos_cestari/domain/entities/registro_max_min.dart';
+import 'package:nueve_platos_cestari/domain/entities/scale_reading.dart';
+import 'package:nueve_platos_cestari/domain/ports/fuente_peso.dart';
 import 'package:nueve_platos_cestari/models/recibir_peso_model.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
-import 'package:udp/udp.dart';
 
 
-/// Recibe por UDP el peso de un plato (1..N) en el puerto configurado.
+/// Peso de un plato (1..N): estado para la UI, desconexion y registro de max /
+/// min. Las lecturas llegan de una [FuentePeso].
 ///
 /// Se registra con `Get.put(PesoController(plato: n), tag: 'plato$n')`
 /// y se busca con `Get.find<PesoController>(tag: 'plato$n')`.
 class PesoController extends GetxController{
 
-  PesoController({required this.plato});
+  /// [fuente] por defecto es WiFi UDP en el puerto configurado del plato; los
+  /// tests pasan la suya.
+  PesoController({required this.plato, FuentePeso? fuente})
+      : _fuente = fuente ??
+            FuenteUdp(
+              plato: plato,
+              puerto: () => Get.find<ConfigController>().puerto(plato).value,
+            );
 
   final int plato;
+  final FuentePeso _fuente;
   final RecibirPesoModel pesoModel = RecibirPesoModel();
-  final configGetx = Get.find<ConfigController>();
-  final UdpScaleParser _parser = const UdpScaleParser();
-  UDP? _receiver;
-  StreamSubscription? _udpSubscription;
 
-  Future<void> recibirPeso() async {
-    final puertoGuardado = int.tryParse(configGetx.puerto(plato).value);
-    if (puertoGuardado == null) {
-      return;
-    }
+  /// Empieza a recibir, o vuelve a empezar si cambio la configuracion.
+  Future<void> recibirPeso() => _fuente.iniciar(_aplicarLectura);
 
-    final generacion = ++_udpGeneracion;
-    await _closeUdpListener();
-    final UDP receiver;
-    try {
-      receiver = await UDP.bind(Endpoint.any(port: Port(puertoGuardado)));
-    } catch (e) {
-      debugPrint('UDP plato $plato: no se pudo abrir el puerto $puertoGuardado: $e');
-      // El timer vuelve a intentar mientras _receiver siga en null.
-      return;
-    }
-    // Otra llamada (OK de nuevo) empezo mientras se abria el socket.
-    if (generacion != _udpGeneracion) {
-      receiver.close();
-      return;
-    }
-    _receiver = receiver;
+  void _aplicarLectura(ScaleReading lectura) {
+    pesoModel.setPeso = lectura.peso;
+    pesoModel.setEstable = lectura.estable;
+    pesoModel.setTension = lectura.tension;
+    pesoModel.setAdreess = lectura.sourceId;
+    pesoModel.setConexion = true;
+    registrarLectura(lectura.peso);
 
-    _udpSubscription = receiver.asStream().listen((datagram) {
-      if (datagram == null) return;
-
-      final reading = _parser.parse(
-        rawData: datagram.data,
-        sourceId: datagram.address.host,
-      );
-      if (reading == null) return;
-
-      pesoModel.setPeso = reading.peso;
-      pesoModel.setEstable = reading.estable;
-      pesoModel.setTension = reading.tension;
-      pesoModel.setAdreess = reading.sourceId;
-      pesoModel.setConexion = true;
-      registrarLectura(reading.peso);
-
-      estadoConexion = true;
-      contador = 0;
-    });
+    estadoConexion = true;
+    contador = 0;
   }
 
   // Maximo y minimo de la maniobra en curso (lo usa EnsayoController).
@@ -99,8 +76,8 @@ class PesoController extends GetxController{
     _actualizarRxRegistro();
   }
 
-  /// Suma [peso] al registro si se esta registrando. Se llama con cada trama
-  /// UDP, no solo con las que llega a dibujar la pantalla. Un peso invalido se
+  /// Suma [peso] al registro si se esta registrando. Se llama con cada
+  /// lectura, no solo con las que llega a dibujar la pantalla. Un peso invalido se
   /// saltea.
   @visibleForTesting
   void registrarLectura(String peso) {
@@ -120,13 +97,12 @@ class PesoController extends GetxController{
   int contador = 0;
   bool estadoConexion = false;
   bool _isReconnecting = false;
-  int _udpGeneracion = 0;
   Timer? timerDato;
 
   Future<void> _tryReconnect() async {
     if (_isReconnecting) return;
-    // El socket sigue abierto: el plato esta apagado, no hay que reabrir.
-    if (_receiver != null) return;
+    // La fuente sigue lista: el plato esta apagado, no hay que reconectar.
+    if (!_fuente.necesitaReconexion) return;
 
     _isReconnecting = true;
     try {
@@ -158,13 +134,6 @@ class PesoController extends GetxController{
     });
   }
 
-  Future<void> _closeUdpListener() async {
-    await _udpSubscription?.cancel();
-    _udpSubscription = null;
-    _receiver?.close();
-    _receiver = null;
-  }
-
   @override
   void onInit() {
     super.onInit();
@@ -174,7 +143,7 @@ class PesoController extends GetxController{
   @override
   void onClose() {
     timerDato?.cancel();
-    _closeUdpListener();
+    _fuente.detener();
     super.onClose();
   }
 
