@@ -41,5 +41,8 @@ abstract class ConexionBle {
 
   bool get conectada;
 
+  /// Escribe [comando] (AT, con su terminador). Lanza si no se pudo.
+  Future<void> enviar(String comando);
+
   Future<void> cerrar();
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
@@ -12,6 +13,8 @@ class EnlaceFbp implements EnlaceBle {
   // docs/protocolo_ble.md
   static final Guid _servicioNotify = Guid('0000ABF0-0000-1000-8000-00805F9B34FB');
   static final Guid _caracteristicaNotify = Guid('0000ABF1-0000-1000-8000-00805F9B34FB');
+  static final Guid _servicioEscritura = Guid('0000ABF6-0000-1000-8000-00805F9B34FB');
+  static final Guid _caracteristicaEscritura = Guid('0000ABF2-0000-1000-8000-00805F9B34FB');
 
   static const Duration _duracionBusqueda = Duration(seconds: 5);
   static const Duration _tiempoConexion = Duration(seconds: 10);
@@ -55,9 +58,15 @@ class EnlaceFbp implements EnlaceBle {
     final device = BluetoothDevice.fromId(direccion);
     try {
       await device.connect(timeout: _tiempoConexion);
-      final caracteristica = _buscarNotify(await device.discoverServices());
-      await caracteristica.setNotifyValue(true);
-      return _ConexionFbp(device, caracteristica);
+      final servicios = await device.discoverServices();
+      final notify = _caracteristica(servicios, _servicioNotify, _caracteristicaNotify);
+      if (notify == null) throw StateError('el equipo no tiene la caracteristica de peso');
+      await notify.setNotifyValue(true);
+      return _ConexionFbp(
+        device,
+        notify,
+        _caracteristica(servicios, _servicioEscritura, _caracteristicaEscritura),
+      );
     } catch (_) {
       // Apagado o fuera de alcance: el proximo intento lo busca escaneando.
       _vistos.remove(direccion);
@@ -67,14 +76,18 @@ class EnlaceFbp implements EnlaceBle {
     }
   }
 
-  BluetoothCharacteristic _buscarNotify(List<BluetoothService> servicios) {
+  BluetoothCharacteristic? _caracteristica(
+    List<BluetoothService> servicios,
+    Guid uuidServicio,
+    Guid uuidCaracteristica,
+  ) {
     for (final servicio in servicios) {
-      if (servicio.uuid != _servicioNotify) continue;
+      if (servicio.uuid != uuidServicio) continue;
       for (final caracteristica in servicio.characteristics) {
-        if (caracteristica.uuid == _caracteristicaNotify) return caracteristica;
+        if (caracteristica.uuid == uuidCaracteristica) return caracteristica;
       }
     }
-    throw StateError('el equipo no tiene la caracteristica de peso');
+    return null;
   }
 
   @override
@@ -241,18 +254,32 @@ class EnlaceFbp implements EnlaceBle {
 }
 
 class _ConexionFbp implements ConexionBle {
-  _ConexionFbp(this._device, this._caracteristica);
+  _ConexionFbp(this._device, this._notify, this._escritura);
 
   final BluetoothDevice _device;
-  final BluetoothCharacteristic _caracteristica;
+  final BluetoothCharacteristic _notify;
+  final BluetoothCharacteristic? _escritura;
 
   // onValueReceived y no lastValueStream: este reemite al suscribirse el
   // ultimo valor y marcaria el plato conectado con un peso viejo.
   @override
-  Stream<List<int>> get tramas => _caracteristica.onValueReceived;
+  Stream<List<int>> get tramas => _notify.onValueReceived;
 
   @override
   bool get conectada => _device.isConnected;
+
+  @override
+  Future<void> enviar(String comando) async {
+    final escritura = _escritura;
+    if (escritura == null) throw StateError('el equipo no tiene la caracteristica de escritura');
+    // Con respuesta si el equipo la soporta: confirma que recibio la escritura.
+    final permite = escritura.properties;
+    await escritura.write(
+      utf8.encode(comando),
+      withoutResponse: !permite.write && permite.writeWithoutResponse,
+      timeout: 5,
+    );
+  }
 
   @override
   Future<void> cerrar() async {

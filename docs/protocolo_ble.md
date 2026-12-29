@@ -12,8 +12,8 @@ final Guid caracteristicWriteUuid  = Guid("0000ABF2-0000-1000-8000-00805F9B34FB"
 ```
 
 Uso:
-- Notify: recepcion de peso/estado.
-- Write: envio de comandos AT.
+- Notify (`ABF1`): recepcion de peso/estado.
+- Write (`ABF2`): envio de comandos AT. Tambien tiene Notify: por ahi llega la respuesta de calibracion.
 
 ## Formato de entrada
 El dispositivo BLE envia un JSON con esta estructura:
@@ -99,6 +99,12 @@ Los comandos del canal 1 no cambian. Los del canal 2 son los mismos con un `2`:
 |---|---|---|
 | Enviar cero | `AT+CERO\r\n` | `AT+CERO2\r\n` |
 | Pedir calibracion | `AT+CELDACFG?\r\n` | `AT+CELDACFG2?\r\n` |
+| Respuesta de calibracion | `AT+CELDACFG=...` | `AT+CELDACFG2=...` |
+
+La respuesta del canal 2 llega por la misma caracteristica que la del canal 1: `ABF2`, no la del peso.
+
+Probado el 29/12/2026 desde la app: en un equipo de dos canales, `AT+CERO2` puso en cero solo la celda del canal 2 y
+`AT+CERO` solo la del canal 1; en uno de un canal, `AT+CERO` puso en cero su celda.
 
 ### Observado en equipos reales
 Capturado el 29/12/2026 con la app, 10 s por equipo. Es lo que mandan estos equipos de prueba; falta que firmware lo
@@ -120,13 +126,24 @@ Un canal (`StOne-nuevo Ble`):
   una y otra).
 - El canal 2 trae su estabilidad en `estBalanza2`, y tambien `tara2`. La app usa `estBalanza2` para la celda DER.
 - `vbat` viene una sola vez: `0.00` en el de dos canales y `4.85` en el otro, fuera del rango 3,0 a 4,2.
+- La caracteristica de escritura (`ABF2`) acepta escritura con respuesta y tambien tiene Notify. MTU 512.
+- Calibracion: cada pedido se respondio por `ABF2` en menos de 200 ms, entera en una notificacion y terminada en `\r\n`,
+  sin cortar las tramas de peso de `ABF1`:
+
+```text
+StOne-2canales, canal 1:  AT+CELDACFG=4000,6000,2000,0.01,6,200.00,10,2,1000
+StOne-2canales, canal 2:  AT+CELDACFG2=4000,6000,2000,0.01,6,200.00,10,2,1000
+StOne-nuevo Ble:          AT+CELDACFG=40000,10000,2040,10.00,15,100.00,10,3,1000
+```
+
+  Los dos canales de `StOne-2canales` devolvieron los mismos valores: no se sabe si es porque estan configurados igual o
+  porque el canal 2 todavia no tiene calibracion propia.
 
 ### Falta definir con firmware
 No implementar nada de esta lista por suposicion:
 
 1. Comando para **enviar** la calibracion: formato, y como es para cada canal.
-2. Respuesta de calibracion del canal 2: si empieza con `AT+CELDACFG2=`, y si llega por la misma caracteristica Notify
-   que el peso.
+2. Si el canal 2 tiene su propia calibracion guardada (en el equipo de prueba respondio lo mismo que el canal 1).
 3. Si al guardar la calibracion el equipo confirma, y si se reinicia y corta el BLE.
 4. Estabilidad del canal 2: confirmar que `estBalanza2` (observado) es definitivo y usa los mismos valores.
 5. `vbat`: si es una sola para los dos canales, y si esta en voltios entre 3,0 y 4,2 (se observo

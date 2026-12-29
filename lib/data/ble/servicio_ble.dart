@@ -19,6 +19,9 @@ class ServicioBle {
   /// Conectado pero sin mandar nada durante este tiempo: hay que reconectar.
   static const Duration silencioMaximo = Duration(seconds: 8);
 
+  /// Una celda sin peso durante este tiempo no recibe comandos.
+  static const Duration vigenciaLectura = Duration(seconds: 5);
+
   final EnlaceBle _enlace;
   final DateTime Function() _ahora;
   final BleScaleParser _parser = const BleScaleParser();
@@ -79,6 +82,27 @@ class ServicioBle {
     return e == null || _sinDatos(e);
   }
 
+  /// Manda el cero de [canal] a su equipo. false si no se pudo enviar.
+  ///
+  /// Solo si esa celda esta mandando peso: un equipo de un canal no conoce
+  /// AT+CERO2. true indica que se envio; el equipo no confirma que hizo cero.
+  Future<bool> enviarCero({required int equipo, required int canal}) async {
+    final e = _equipos[equipo];
+    final conexion = e?.conexion;
+    final lectura = e?.ultimaLectura[canal];
+    if (conexion == null || !conexion.conectada || lectura == null) return false;
+    if (_ahora().difference(lectura) >= vigenciaLectura) return false;
+
+    try {
+      // Los comandos del canal 2 son los del 1 con un 2.
+      await conexion.enviar(canal == 1 ? 'AT+CERO\r\n' : 'AT+CERO$canal\r\n');
+      return true;
+    } catch (error) {
+      debugPrint('BLE equipo $equipo canal $canal: no se pudo enviar cero: $error');
+      return false;
+    }
+  }
+
   bool _sinDatos(_Equipo e) {
     final conexion = e.conexion;
     return conexion == null ||
@@ -120,7 +144,10 @@ class ServicioBle {
     e.ultimaTrama = _ahora();
     _parser
         .parse(rawData: bytes, sourceId: direccion)
-        .forEach((canal, lectura) => e.oyentes[canal]?.call(lectura));
+        .forEach((canal, lectura) {
+      e.ultimaLectura[canal] = e.ultimaTrama;
+      e.oyentes[canal]?.call(lectura);
+    });
   }
 
   Future<void> _cerrar(_Equipo e) {
@@ -129,6 +156,7 @@ class ServicioBle {
     e.conexion = null;
     unawaited(e.suscripcion?.cancel());
     e.suscripcion = null;
+    e.ultimaLectura.clear();
 
     late final Future<void> cierre;
     cierre = conexion.cerrar().whenComplete(() => _cierres.remove(cierre));
@@ -148,4 +176,7 @@ class _Equipo {
   ConexionBle? conexion;
   StreamSubscription<List<int>>? suscripcion;
   DateTime ultimaTrama = DateTime(0);
+
+  /// Ultimo peso valido de cada canal en la conexion actual.
+  final Map<int, DateTime> ultimaLectura = {};
 }
