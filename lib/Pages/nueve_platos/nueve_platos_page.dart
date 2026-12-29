@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'package:nueve_platos_cestari/Controllers/config_controller.dart';
+import 'package:nueve_platos_cestari/domain/entities/tipo_conexion.dart';
 import 'package:nueve_platos_cestari/config/platos.dart';
 import 'package:nueve_platos_cestari/config/SizeScreen.dart';
 import 'package:nueve_platos_cestari/config/theme.dart';
@@ -126,6 +128,7 @@ class NuevePlatosPage extends StatelessWidget {
       pesoPlato: plato.peso,
       buttonKeyPlato: ValueKey('$n'),
       conexionPlato: plato.conexion,
+      bluetooth: Get.find<ConfigController>().tipoConexion.value == TipoConexion.ble,
       batery: plato.tension,
       estable: plato.estable,
       estatico: ensayo.estatico(n),

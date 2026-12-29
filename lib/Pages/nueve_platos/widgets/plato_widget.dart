@@ -23,6 +23,7 @@ class PlatoWidget extends StatelessWidget {
     required this.pesoPlato,
     required this.buttonKeyPlato,
     required this.conexionPlato,
+    this.bluetooth = false,
     required this.batery,
     required this.estable,
     this.estatico = '',
@@ -37,6 +38,8 @@ class PlatoWidget extends StatelessWidget {
   final String pesoPlato;
   final ValueKey buttonKeyPlato;
   final bool conexionPlato;
+  /// true si la conexion configurada es Bluetooth (cambia el icono).
+  final bool bluetooth;
   final String estable;
   /// Peso estatico de referencia ('' si no se tomo).
   final String estatico;
@@ -49,7 +52,7 @@ class PlatoWidget extends StatelessWidget {
   /// titulo se pintan de ambar o rojo. `normal` y `sinDato` no marcan nada.
   final EstadoCelda nivelAlarma;
 
-  /// Envia cero al plato por TCP y avisa si no se pudo enviar.
+  /// Envia cero al plato y avisa si no se pudo enviar.
   /// Si se envio, borra el estatico del ensayo, que deja de valer.
   Future<void> _enviarCero(BuildContext context) async {
     final plato = int.tryParse(buttonKeyPlato.value.toString());
@@ -160,7 +163,7 @@ class PlatoWidget extends StatelessWidget {
                 ),
               ),
               // Estado de la conexión
-              ConnectionWidget(connection: conexionPlato, colorConectado: ThemeApp.pesajeConectado),       
+              ConnectionWidget(connection: conexionPlato, bluetooth: bluetooth, colorConectado: ThemeApp.pesajeConectado),       
             ],
           )
         ),
