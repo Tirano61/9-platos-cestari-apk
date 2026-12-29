@@ -19,7 +19,7 @@ void main() {
     expect(lecturas[1]!.sourceId, 'EQ1');
   });
 
-  test('Dos canales: una lectura por canal, la estabilidad solo en el 1', () {
+  test('Dos canales: una lectura por canal, cada una con su estabilidad', () {
     final lecturas = _parse('{"vbat":3.9,"peso":-35.5,"peso2":40,"estBalanza":1}\r\n');
 
     expect(lecturas.keys, [1, 2]);
@@ -28,6 +28,15 @@ void main() {
     expect(lecturas[2]!.peso, '40');
     expect(lecturas[2]!.estable, '0');
     expect([lecturas[1]!.tension, lecturas[2]!.tension], ['3.9', '3.9']);
+  });
+
+  test('Trama real de un equipo de dos canales', () {
+    final lecturas = _parse('{"peso": -3447.77,"tara": 0.00,"hold": 0.00,"estBalanza": 0,'
+        '"peso2": 11718.75,"tara2": 0.00,"estBalanza2": 1,"vbat": 0.00,"humedad": null,'
+        '"sensorInduc": 1,"nombre": "StOne-2canales"}');
+
+    expect([lecturas[1]!.peso, lecturas[1]!.estable], ['-3447.77', '0']);
+    expect([lecturas[2]!.peso, lecturas[2]!.estable], ['11718.75', '1']);
   });
 
   test('Un peso null o no numerico se descarta sin afectar al otro canal', () {

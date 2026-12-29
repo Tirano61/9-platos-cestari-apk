@@ -1,6 +1,9 @@
 
 import 'dart:async';
 import 'package:nueve_platos_cestari/Controllers/config_controller.dart';
+import 'package:nueve_platos_cestari/config/platos.dart';
+import 'package:nueve_platos_cestari/data/ble/fuente_ble.dart';
+import 'package:nueve_platos_cestari/data/fuente_configurada.dart';
 import 'package:nueve_platos_cestari/data/udp/fuente_udp.dart';
 import 'package:nueve_platos_cestari/domain/entities/registro_max_min.dart';
 import 'package:nueve_platos_cestari/domain/entities/scale_reading.dart';
@@ -17,14 +20,25 @@ import 'package:get/get.dart';
 /// y se busca con `Get.find<PesoController>(tag: 'plato$n')`.
 class PesoController extends GetxController{
 
-  /// [fuente] por defecto es WiFi UDP en el puerto configurado del plato; los
-  /// tests pasan la suya.
+  /// [fuente] por defecto es la configurada: WiFi UDP en el puerto del plato o
+  /// BLE con su equipo. Los tests pasan la suya.
   PesoController({required this.plato, FuentePeso? fuente})
-      : _fuente = fuente ??
-            FuenteUdp(
-              plato: plato,
-              puerto: () => Get.find<ConfigController>().puerto(plato).value,
-            );
+      : _fuente = fuente ?? _fuenteConfigurada(plato);
+
+  static FuentePeso _fuenteConfigurada(int plato) {
+    ConfigController config() => Get.find<ConfigController>();
+    return FuenteConfigurada(
+      tipo: () => config().tipoConexion.value,
+      udp: FuenteUdp(
+        plato: plato,
+        puerto: () => config().puerto(plato).value,
+      ),
+      ble: FuenteBle(
+        plato: plato,
+        direccion: () => config().direccionBle(equipoBle(plato)),
+      ),
+    );
+  }
 
   final int plato;
   final FuentePeso _fuente;

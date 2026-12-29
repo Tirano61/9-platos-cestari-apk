@@ -1,5 +1,6 @@
 import 'package:nueve_platos_cestari/Controllers/config_controller.dart';
 import 'package:nueve_platos_cestari/Controllers/peso_controller.dart';
+import 'package:nueve_platos_cestari/domain/entities/tipo_conexion.dart';
 import 'package:nueve_platos_cestari/helpers/comandos_plato.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -32,5 +33,14 @@ void main() {
 
   test('ipPlato es null si el plato no esta registrado', () {
     expect(ComandosPlato.ipPlato(3), isNull);
+  });
+
+  test('ipPlato es null por BLE, y no toma una MAC como IP', () {
+    plato2.pesoModel.setAdreess = 'AA:BB:CC:DD:EE:FF';
+    expect(ComandosPlato.ipPlato(2), isNull);
+
+    plato2.pesoModel.setAdreess = '192.168.4.12';
+    Get.find<ConfigController>().tipoConexion.value = TipoConexion.ble;
+    expect(ComandosPlato.ipPlato(2), isNull);
   });
 }

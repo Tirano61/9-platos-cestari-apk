@@ -1,6 +1,6 @@
 import 'package:nueve_platos_cestari/domain/entities/scale_reading.dart';
 
-/// De donde llegan las lecturas de un plato (hoy WiFi UDP).
+/// De donde llegan las lecturas de un plato (WiFi UDP o BLE).
 ///
 /// Solo recibe: el timer de desconexion, el estado para la UI y el registro
 /// de max / min son de PesoController, iguales para cualquier fuente.
