@@ -78,7 +78,8 @@ lib/Theme/theme.dart               ThemePlatos.cn (errorColor / positiveColor de
 lib/Controllers/
   config_controller.dart           Lista de RxString con los puertos: puerto(n) / setPuerto(n, v) /
                                    setPuertos(lista), cantidadPlatos.
-  peso_controller.dart             PesoController(plato: n), uno por plato. Escucha UDP, actualiza
+  peso_controller.dart             PesoController(plato: n), uno por plato. Recibe de una FuentePeso
+                                   (por defecto FuenteUdp; los tests inyectan fuente), actualiza
                                    pesoModel (RecibirPesoModel), timer de 1 s que marca desconexion a
                                    los 5 s sin datos y reabre el socket si hace falta. Registro de
                                    max/min: iniciarRegistro() / detenerRegistro() (devuelve el
@@ -102,6 +103,9 @@ lib/Controllers/
                                    PesoController con platos, el wakelock con pantallaEncendida y la base
                                    con ensayos (ServiceEnsayos).
   controllers_export.dart          Barrel de calculos + peso_controller.
+lib/domain/ports/fuente_peso.dart  FuentePeso: de donde llegan las lecturas de un plato (iniciar(onLectura),
+                                   necesitaReconexion, detener()).
+lib/data/udp/fuente_udp.dart       FuenteUdp: FuentePeso por WiFi UDP; abre el puerto del plato y parsea.
 lib/data/udp/udp_scale_parser.dart Parsea el datagrama "ADC = peso,estable,x,tension" -> ScaleReading.
 lib/domain/entities/scale_reading.dart  Lectura normalizada (peso, estable, tension, sourceId).
 lib/domain/entities/registro_max_min.dart  RegistroMaxMin (clase pura): registrar(peso), maximo, minimo,
@@ -219,10 +223,10 @@ Rutas registradas en `main.dart`: `home`, `ensayos`, `platos`, `inicioEnsayo`, `
 
 ## Flujo de datos de los platos (WiFi UDP + TCP)
 
-1. `PesoController.recibirPeso()` hace `UDP.bind(Endpoint.any(port: puerto(plato)))`. Un contador `_udpGeneracion` descarta binds viejos (OK repetido en la configuración mientras se abría el socket). Si el bind falla, el timer reintenta mientras `_receiver` siga en null.
+1. `PesoController.recibirPeso()` llama `FuenteUdp.iniciar`, que hace `UDP.bind(Endpoint.any(port: puerto(plato)))`. Un contador `_generacion` descarta binds viejos (OK repetido en la configuración mientras se abría el socket). Si el bind falla, el timer reintenta mientras `necesitaReconexion` sea true.
 2. Cada datagrama pasa por `UdpScaleParser` (`ADC = peso,estable,?,tension` + terminador; se toma lo que sigue al `=`). Las tramas inválidas se descartan con `debugPrint`.
 3. Se actualiza `RecibirPesoModel`: peso, estable, tensión (nivel de batería 1..5), `adreess` = IP de origen, `conexion = true`, `contador = 0`. Si el plato está registrando (maniobra), el peso pasa por `registrarLectura`, que lo suma al `RegistroMaxMin` (los pesos inválidos se saltean). Así se comparan todas las tramas, no solo las que dibuja la pantalla.
-4. Desconexión y reconexión: el timer de 1 s (arranca en `onInit`, se cancela en `onClose`, corre también en el Home) marca desconexión a los 5 s sin datos. Si ya estaba desconectado, llama `_tryReconnect`, que solo reabre si no hay socket (`_receiver == null`): con el socket abierto, el plato está apagado y no hace falta reabrir. Los 5 s se cuentan desde que termina el intento.
+4. Desconexión y reconexión: el timer de 1 s (arranca en `onInit`, se cancela en `onClose`, corre también en el Home) marca desconexión a los 5 s sin datos. Si ya estaba desconectado, llama `_tryReconnect`, que solo reinicia la fuente si `necesitaReconexion` (en UDP, si no hay socket): con el socket abierto, el plato está apagado y no hace falta reabrir. Los 5 s se cuentan desde que termina el intento.
 5. Cambio de puertos: `HelpersConfig.upDateConfig` guarda, actualiza `ConfigController` y `_refreshScaleConnections()` llama `recibirPeso()` de los 9 platos.
 6. El botón `> 0 <` de `PlatoWidget` llama a `ComandosPlato.enviarCero`, que abre un socket TCP al puerto 80 de la IP del plato (`Conexion.cn`), manda `GET /peso?cero=1` y lo cierra. El número de plato sale del `buttonKeyPlato` ('1'..'9'). Sin IP conocida (el plato nunca mandó datos) no se envía nada. La conexión TCP tiene un timeout de 3 s.
 7. El botón **Cero general** de `BarraEnsayo` llama a `ComandosPlato.enviarCeroGeneral`, que manda `enviarCero(n)` de 1 a 9 **en secuencia** (`Conexion.cn` es un solo socket) y devuelve los platos que fallaron. El botón queda deshabilitado mientras manda, y un SnackBar avisa el resultado (los fallidos por `nombrePlato(n)`).
@@ -287,6 +291,7 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
 - `test/widgets/nueve_platos/dialog_maniobra_test.dart`: `formatoDuracion` y el diálogo con la tabla en un teléfono angosto.
 - `test/widgets/nueve_platos/dialog_salir_test.dart`: `mensajeSalida` en cada situación (sin maniobras, con estático, maniobras guardadas, maniobra en curso).
 - `test/domain/registro_max_min_test.dart`: secuencia de pesos, primera lectura, negativos y reinicio.
+- `test/controllers/peso_controller_fuente_test.dart`: `PesoController` con una `FuentePeso` falsa (lectura, desconexión a los 5 s, reconexión solo si la fuente la necesita, cierre).
 - `test/controllers/peso_controller_registro_test.dart`: `iniciarRegistro` / `registrarLectura` / `detenerRegistro` / `limpiarRegistro` de `PesoController` (sin UDP).
 - `test/Providers/calibracion_wifi_test.dart`: `CalibracionWifi` con `MockClient` (lectura clásica, fallback a ESP32 por excepción, 404, JSON inválido y timeout, ESP32 inválido, los dos fallan; envío con la URL del documento y el reset, reset que falla, código ≠ 200 y error de red sin reset, modelo incompleto sin peticiones).
 - `test/widgets/calibracion/calibracion_page_test.dart`: `CalibracionPage` en un teléfono angosto con servicio falso (valores leídos, campo que no vino, sin IP y Reintentar, error de lectura, campo inválido que no envía, envío del modelo editado con botones deshabilitados y relectura, envío fallido, cancelar).
