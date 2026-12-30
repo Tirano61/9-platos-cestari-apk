@@ -105,8 +105,12 @@ Los comandos del canal 1 no cambian. Los del canal 2 son los mismos con un `2`:
 La respuesta del canal 2 llega por la misma caracteristica que la del canal 1: `ABF2`, no la del peso.
 
 La calibracion se guarda con la misma trama de la respuesta, con los 9 campos en el mismo orden (definido el 30/12/2026).
-Cada canal guarda la suya. Al guardar, el equipo no se reinicia ni corta el BLE. No se sabe si responde un OK: la app no
-depende de eso, vuelve a pedir la calibracion y la compara con la enviada.
+Cada canal guarda la suya. Al guardar, el equipo responde `OK\r\n` por `ABF2`, sin decir de que canal, y no se reinicia ni
+corta el BLE. La app no usa ese `OK`: vuelve a pedir la calibracion y la compara con la enviada, que ademas comprueba los
+valores.
+
+Probado el 30/12/2026 en `StOne-2canales` y `StOne-nuevo Ble`: el `OK` llego en unos 100 a 140 ms y el peso siguio llegando
+(43 tramas en 5 s). Cambiar la sensibilidad del canal 2 no toco la del canal 1.
 
 Probado el 29/12/2026 desde la app: en un equipo de dos canales, `AT+CERO2` puso en cero solo la celda del canal 2 y
 `AT+CERO` solo la del canal 1; en uno de un canal, `AT+CERO` puso en cero su celda.
@@ -146,7 +150,7 @@ StOne-nuevo Ble:          AT+CELDACFG=40000,10000,2040,10.00,15,100.00,10,3,1000
 ### Falta definir con firmware
 No implementar nada de esta lista por suposicion:
 
-1. Si al guardar la calibracion el equipo responde algo (por ejemplo un OK).
+1. Que responde el equipo si la calibracion enviada es invalida (al guardar bien responde `OK`).
 2. Estabilidad del canal 2: confirmar que `estBalanza2` (observado) es definitivo y usa los mismos valores.
 3. `vbat`: si es una sola para los dos canales, y si esta en voltios entre 3,0 y 4,2 (se observo
    `0.00` y `4.85`).

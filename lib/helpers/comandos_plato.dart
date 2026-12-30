@@ -49,7 +49,7 @@ class ComandosPlato {
   static const Duration _pausaRelectura = Duration(seconds: 1);
 
   /// Guarda por BLE la calibracion de la celda de [plato] y la relee para
-  /// comprobarla: el equipo no tiene una confirmacion documentada. Relee mas de
+  /// comprobarla: el equipo responde OK, pero no dice que guardo. Relee mas de
   /// una vez por si todavia responde con la anterior.
   static Future<EnvioCalibracionBle> enviarCalibracionBle(
     int plato,
