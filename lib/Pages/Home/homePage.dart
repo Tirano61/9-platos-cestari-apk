@@ -121,17 +121,18 @@ class HomePage extends StatelessWidget {
       // Origen (puerto o equipo) y conexion se leen aca, en el build del Obx: el builder del
       // LayoutBuilder corre despues, en el layout, y ahi el Obx no los registra.
       final esBle = _configController.tipoConexion.value == TipoConexion.ble;
-      final origenes = [
-        for (var n = 1; n <= cantidadPlatos; n++) esBle ? _textoEquipo(n) : _textoPuerto(n),
-      ];
-      final conectados = [
-        for (var n = 1; n <= cantidadPlatos; n++) _pesoController(n).pesoModel.conexion,
-      ];
+      final activos = _configController.platosActivos;
+      final origenes = {
+        for (final n in activos) n: esBle ? _textoEquipo(n) : _textoPuerto(n),
+      };
+      final conectados = {
+        for (final n in activos) n: _pesoController(n).pesoModel.conexion,
+      };
 
       Widget item(int plato) => _itemConfiguracion(
         nombrePlato(plato),
-        origenes[plato - 1],
-        conectado: conectados[plato - 1],
+        origenes[plato]!,
+        conectado: conectados[plato]!,
       );
 
       return Container(
@@ -171,15 +172,16 @@ class HomePage extends StatelessWidget {
                 ),
                 SizedBox(height: width * 0.02),
                 // Enganche solo, centrado en la fila.
-                Row(
-                  children: [
-                    const Spacer(),
-                    item(1),
-                    const Spacer(),
-                  ],
-                ),
+                if (activos.contains(1))
+                  Row(
+                    children: [
+                      const Spacer(),
+                      item(1),
+                      const Spacer(),
+                    ],
+                  ),
                 // Juegos J1..J4: izq en el plato par, der en el impar siguiente.
-                for (var izq = 2; izq < cantidadPlatos; izq += 2) ...[
+                for (final izq in platosIzq(activos)) ...[
                   SizedBox(height: width * 0.02),
                   Row(
                     children: [

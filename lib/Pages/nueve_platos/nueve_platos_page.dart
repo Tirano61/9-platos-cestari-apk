@@ -27,7 +27,7 @@ class NuevePlatosPage extends StatelessWidget {
   Widget build(BuildContext context) {
 
     return Obx((){
-      final pesos = [for (final c in pesoControllers) c.pesoModel.peso];
+      final pesos = [for (final n in ensayo.celdas) pesoControllers[n - 1].pesoModel.peso];
       CalculosController.cn.setPesoTotalByList(pesos);
       final separacion = SizeScreen.sc().screenWidth * 0.008;
       // Salir siempre pide confirmacion, con un mensaje segun el estado del
@@ -82,7 +82,7 @@ class NuevePlatosPage extends StatelessWidget {
     Navigator.pop(context);
   }
 
-  /// Total, enganche y los 4 juegos, con scroll.
+  /// Total, enganche (si se usa) y los juegos, con scroll.
   Widget _contenidoPlatos(double separacion) {
     return SingleChildScrollView(
       padding: const EdgeInsets.only(bottom: 24),
@@ -96,16 +96,16 @@ class NuevePlatosPage extends StatelessWidget {
             ),
           ),
           // Enganche, centrado
-          _platoWidget(1),
+          if (ensayo.celdas.contains(1)) _platoWidget(1),
           // Juegos de celdas: J1 = platos 2/3 ... J4 = platos 8/9
-          for (var juego = 1; juego <= 4; juego++)
+          for (final izq in platosIzq(ensayo.celdas))
             Padding(
               padding: EdgeInsets.only(top: separacion),
               child: FilaPlatos(
-                izq: _platoWidget(juego * 2),
-                der: _platoWidget(juego * 2 + 1),
-                eje: '$juego',
-                label: 'JUEGO $juego',
+                izq: _platoWidget(izq),
+                der: _platoWidget(izq + 1),
+                eje: '${izq ~/ 2}',
+                label: 'JUEGO ${izq ~/ 2}',
               ),
             ),
         ],

@@ -21,7 +21,7 @@ void main() {
   test('iniciarEnsayo guarda tolva, capacidades y umbral', () {
     final ensayo = EnsayoController();
     final capacidades = ['3000', '5000', '5000', '', '5000', '5000', '5000', '4500', '4500'];
-    ensayo.iniciarEnsayo(tolva: 'TC-123', capacidades: capacidades, umbral: '85');
+    ensayo.iniciarEnsayo(celdas: platosDeCantidad(9), tolva: 'TC-123', capacidades: capacidades, umbral: '85');
 
     expect(ensayo.tolva.value, 'TC-123');
     expect(ensayo.capacidades, capacidades);
@@ -29,6 +29,7 @@ void main() {
 
     // Un segundo ensayo pisa los valores del anterior.
     ensayo.iniciarEnsayo(
+      celdas: platosDeCantidad(9),
       tolva: 'TC-456',
       capacidades: List.filled(cantidadPlatos, '1000'),
       umbral: '95',
@@ -78,6 +79,7 @@ void main() {
     final ensayo = EnsayoController(leerPesos: () => List.filled(cantidadPlatos, '10'))
       ..tomarEstatico();
     ensayo.iniciarEnsayo(
+      celdas: platosDeCantidad(9),
       tolva: 'TC-789',
       capacidades: List.filled(cantidadPlatos, ''),
       umbral: '90',
@@ -106,6 +108,7 @@ void main() {
         ensayos: ServiceEnsayos(db),
       );
       ensayo.iniciarEnsayo(
+        celdas: platosDeCantidad(9),
         tolva: 'TC-1',
         capacidades: ['3000', '5000', '5000', '5000', '5000', '5000', '5000', '5000', ''],
         umbral: '90',
@@ -177,6 +180,31 @@ void main() {
       expect(ensayo.numeroManiobra.value, 2);
     });
 
+    for (final (cantidad, usados) in [(4, [2, 3, 4, 5]), (5, [1, 2, 3, 4, 5])]) {
+      test('Con $cantidad celdas solo cuentan las que se usan', () async {
+        ensayo.iniciarEnsayo(
+          celdas: platosDeCantidad(cantidad),
+          tolva: 'TC-1',
+          capacidades: List.filled(cantidadPlatos, '5000'),
+          umbral: '90',
+        );
+        ensayo.tomarEstatico();
+        expect([for (var n = 1; n <= 9; n++) if (ensayo.estatico(n).isNotEmpty) n], usados);
+
+        ensayo.iniciarManiobra();
+        expect([for (final p in platos) if (p.registrando) p.plato], usados);
+        platos[1].registrarLectura('5980.00');
+
+        final maniobra = (await ensayo.terminarManiobra())!;
+        expect([for (final p in maniobra.platos) p.plato], usados);
+        // Cada resultado es el de su plato, aunque no este el 1.
+        final j1Izq = maniobra.platos.firstWhere((p) => p.plato == 2);
+        expect((j1Izq.estatico, j1Izq.maximo, j1Izq.capacidad), ('2410.00', '5980.00', '5000'));
+        expect(platos.any((p) => p.registrando), false);
+        expect(db.maniobras.single.platos.length, cantidad);
+      });
+    }
+
     test('Descartar corta el registro y libera el numero', () {
       ensayo.tomarEstatico();
       ensayo.iniciarManiobra();
@@ -211,6 +239,7 @@ void main() {
       // Un ensayo nuevo con una maniobra en curso tambien la apaga.
       ensayo.iniciarManiobra();
       ensayo.iniciarEnsayo(
+        celdas: platosDeCantidad(9),
         tolva: 'TC-2',
         capacidades: List.filled(cantidadPlatos, ''),
         umbral: '90',
@@ -247,6 +276,7 @@ void main() {
 
     test('Alarma con el umbral del ensayo', () {
       ensayo.iniciarEnsayo(
+        celdas: platosDeCantidad(9),
         tolva: 'TC-1',
         capacidades: List.filled(cantidadPlatos, '1000'),
         umbral: '80',
@@ -283,6 +313,7 @@ void main() {
 
       // Otro ensayo inserta otra fila.
       ensayo.iniciarEnsayo(
+        celdas: platosDeCantidad(9),
         tolva: 'TC-2',
         capacidades: List.filled(cantidadPlatos, ''),
         umbral: '80',
@@ -318,6 +349,7 @@ void main() {
       ensayo.tomarEstatico();
       ensayo.iniciarManiobra();
       ensayo.iniciarEnsayo(
+        celdas: platosDeCantidad(9),
         tolva: 'TC-2',
         capacidades: List.filled(cantidadPlatos, ''),
         umbral: '90',

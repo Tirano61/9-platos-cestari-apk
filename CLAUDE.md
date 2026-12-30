@@ -57,7 +57,7 @@ fvm dart run flutter_launcher_icons         # regenerar icono (assets/icon.png)
 
 Para probar la conexión real hacen falta las balanzas físicas: UDP no se puede simular desde el emulador sin las antenas.
 
-Estado de `flutter analyze` al 06/10/2026: 0 errores, 0 warnings, 2 `info` preexistentes (`file_names` en `homePage.dart` y `SizeScreen.dart`). No introducir nuevos; no hace falta corregir estos salvo que se pida. `flutter test`: 198 tests en verde (30/12/2026).
+Estado de `flutter analyze` al 06/10/2026: 0 errores, 0 warnings, 2 `info` preexistentes (`file_names` en `homePage.dart` y `SizeScreen.dart`). No introducir nuevos; no hace falta corregir estos salvo que se pida. `flutter test`: 207 tests en verde (30/12/2026).
 
 ## Mapa del código (`lib/`)
 
@@ -95,14 +95,16 @@ lib/Controllers/
   calculos_controllers.dart        Singleton CalculosController.cn: total (setPesoTotalByList /
                                    pesoTotal) y porcentajes en vivo de platos, juegos y lados.
   ensayo_controller.dart           EnsayoController (Get.put en main.dart): tolva, capacidades (9 String,
-                                   '' = sin alarma) y umbral del ensayo en curso; iniciarEnsayo(...) (borra
+                                   '' = sin alarma) y umbral del ensayo en curso; celdas (los platos que usa, de
+                                   platosActivos: solo esos registran, llevan estatico y se guardan; las demas
+                                   listas siguen teniendo 9 lugares); iniciarEnsayo(...) (borra
                                    el estatico, descarta la maniobra y reinicia la numeracion). Estatico:
                                    estaticos (RxList, vacia = sin estatico), estado (EstadoEnsayo
-                                   sinEstatico / listo / registrando), tomarEstatico() (lee los 9
+                                   sinEstatico / listo / registrando), tomarEstatico() (lee los
                                    PesoController; los tests inyectan leerPesos) y borrarEstatico() (devuelve
                                    si habia uno). alarma(n, peso:, maximo:): EstadoCelda del plato (el max
                                    durante la maniobra, si no el peso actual) con estadoCelda. Maniobra: numeroManiobra, inicioManiobra,
-                                   iniciarManiobra() (solo en listo; iniciarRegistro en los 9 platos y
+                                   iniciarManiobra() (solo en listo; iniciarRegistro en las celdas y
                                    pantalla encendida con wakelock_plus hasta terminar / descartar),
                                    terminarManiobra() (async: corta el registro, guarda y devuelve el
                                    ManiobraModel; la fila del ensayo se inserta con la primera maniobra) y
@@ -161,7 +163,7 @@ lib/models/
                                    noEnviada / guardada / distinta / sinComprobar.
 lib/helpers/
   comandos_plato.dart              ComandosPlato.enviarCero(plato): TCP a la IP del plato, o ServicioBle por BLE.
-                                   enviarCeroGeneral(): cero a los 9 en secuencia; devuelve los que fallaron.
+                                   enviarCeroGeneral(platos): cero a esos, en secuencia; devuelve los que fallaron.
                                    ipPlato(n): IP de origen de los datagramas del plato (null si no hay:
                                    adreess '0' o vacio); la usan el cero y la calibracion.
                                    leerCalibracionBle(plato): CalibracionModel o null. enviarCalibracionBle(plato,
@@ -192,7 +194,7 @@ lib/BaseDeDatos/
   helpers/settings/first_data.dart puertosPorDefecto (8001..8009).
 lib/Pages/
   Home/homePage.dart               Card con el puerto (o el equipo BLE) y el estado de conexion de cada plato (fila del
-                                   enganche + 4 filas izq/der), boton "Iniciar ensayo" (ruta 'inicioEnsayo'),
+                                   enganche, si se usa, + una fila izq/der por juego), boton "Iniciar ensayo" (ruta 'inicioEnsayo'),
                                    engranaje -> DialogConfig, barra inferior (ver ensayos / compartir XLSX).
   Home/widgets/dialog_config.dart  Selector WiFi / Bluetooth. En WiFi, un InputTextConfig por plato (9 campos con scroll), cada uno con un
                                    IconButton de calibrar al lado (Icons.tune, key 'calibrar_N') que abre
@@ -217,7 +219,7 @@ lib/Pages/
                                    maniobras guardadas, estatico que se pierde; con una maniobra en curso la descarta),
                                    BarraEnsayo fija arriba (Cero general, Tomar estatico, Registrar /
                                    Terminar maniobra con numero y cronometro) y, con scroll, RecuadroPesoTotal, PlatoWidget del
-                                   enganche, 4 x FilaPlatos (izq | EjeWidget 'JUEGO N' | der).
+                                   enganche, una FilaPlatos por juego en uso (izq | EjeWidget 'JUEGO N' | der).
                                    Widgets: PlatoWidget
                                    (peso, bateria, estable, conexion, boton > 0 < a 2 px del recuadro del peso
                                    (deshabilitado mientras registra), linea 'E: <estatico>', linea
@@ -266,10 +268,10 @@ Rutas registradas en `main.dart`: `home`, `ensayos`, `platos`, `inicioEnsayo`, `
 4. Desconexión y reconexión: el timer de 1 s (arranca en `onInit`, se cancela en `onClose`, corre también en el Home) marca desconexión a los 5 s sin datos. Si ya estaba desconectado, llama `_tryReconnect`, que solo reinicia la fuente si `necesitaReconexion` (en UDP, si no hay socket): con el socket abierto, el plato está apagado y no hace falta reabrir. Los 5 s se cuentan desde que termina el intento.
 5. Cambio de puertos: `HelpersConfig.upDateConfig` guarda, actualiza `ConfigController` y `conectarPlatos()` conecta los platos activos (`recibirPeso()`) y corta los demás (`dejarDeRecibir()`).
 6. El botón `> 0 <` de `PlatoWidget` llama a `ComandosPlato.enviarCero`, que abre un socket TCP al puerto 80 de la IP del plato (`Conexion.cn`), manda `GET /peso?cero=1` y lo cierra. El número de plato sale del `buttonKeyPlato` ('1'..'9'). Sin IP conocida (el plato nunca mandó datos) no se envía nada. La conexión TCP tiene un timeout de 3 s.
-7. El botón **Cero general** de `BarraEnsayo` llama a `ComandosPlato.enviarCeroGeneral`, que manda `enviarCero(n)` de 1 a 9 **en secuencia** (`Conexion.cn` es un solo socket) y devuelve los platos que fallaron. El botón queda deshabilitado mientras manda, y un SnackBar avisa el resultado (los fallidos por `nombrePlato(n)`).
+7. El botón **Cero general** de `BarraEnsayo` llama a `ComandosPlato.enviarCeroGeneral`, que manda `enviarCero(n)` a las celdas del ensayo **en secuencia** (`Conexion.cn` es un solo socket) y devuelve los platos que fallaron. El botón queda deshabilitado mientras manda, y un SnackBar avisa el resultado (los fallidos por `nombrePlato(n)`).
 8. Cualquier cero que se envió (el de un plato, o el general con al menos un plato OK) llama `EnsayoController.borrarEstatico()`; si había estático, el SnackBar agrega "Volvé a tomar el estático".
-9. **Tomar estático** (`BarraEnsayo`) guarda los 9 pesos actuales como referencia (`tomarEstatico`, 2 decimales, inválido = 0) y pasa el estado a `listo`. Si hay platos desconectados pide confirmación antes. Cero general y Tomar estático se deshabilitan en estado `registrando`.
-10. **Registrar maniobra** (`BarraEnsayo`, solo en estado `listo`) llama `EnsayoController.iniciarManiobra()`: los 9 platos registran máx/mín y el estado pasa a `registrando`. Mientras corre, `PlatoWidget` muestra `▼ mín` / `▲ máx` en vivo dentro del recuadro del peso (al terminar quedan los de la última maniobra; descartarla los borra), los `> 0 <` se deshabilitan y la barra muestra el número de maniobra y el tiempo. Mientras registra, la pantalla no se apaga (`wakelock_plus`). **Terminar maniobra** llama `terminarManiobra()`, que guarda la maniobra en la base (la primera del ensayo inserta antes la fila de `tensayos`); `HelpersEnsayos.avisarGuardado` avisa con un SnackBar si se guardó y después se muestra el diálogo con la `TablaManiobra`.
+9. **Tomar estático** (`BarraEnsayo`) guarda los pesos actuales de las celdas en uso como referencia (`tomarEstatico`, 2 decimales, inválido = 0) y pasa el estado a `listo`. Si hay platos desconectados pide confirmación antes. Cero general y Tomar estático se deshabilitan en estado `registrando`.
+10. **Registrar maniobra** (`BarraEnsayo`, solo en estado `listo`) llama `EnsayoController.iniciarManiobra()`: las celdas en uso registran máx/mín y el estado pasa a `registrando`. Mientras corre, `PlatoWidget` muestra `▼ mín` / `▲ máx` en vivo dentro del recuadro del peso (al terminar quedan los de la última maniobra; descartarla los borra), los `> 0 <` se deshabilitan y la barra muestra el número de maniobra y el tiempo. Mientras registra, la pantalla no se apaga (`wakelock_plus`). **Terminar maniobra** llama `terminarManiobra()`, que guarda la maniobra en la base (la primera del ensayo inserta antes la fila de `tensayos`); `HelpersEnsayos.avisarGuardado` avisa con un SnackBar si se guardó y después se muestra el diálogo con la `TablaManiobra`.
 11. **Alarma**: en cada `Obx`, `EnsayoController.alarma(n, ...)` compara el máximo de la maniobra (o el peso actual si no hay maniobra o todavía no llegaron lecturas) con la capacidad de la celda y el umbral (`estadoCelda`). `PlatoWidget` pinta el borde y el título en ámbar (al límite) o rojo (excede), con los colores de `TablaManiobra.colorEstado`. Sin capacidad no hay alarma.
 
 ## Flujo de datos por BLE
@@ -308,7 +310,7 @@ platos y el `UPDATE` de la configuración fallaba con "no such column: plato5". 
 | `tmaniobras` | `id`, `ensayo_id` (FK a `tensayos` `ON DELETE CASCADE`, con índice), `numero`, `hora_inicio` / `hora_fin` (HH:mm:ss), `duracion_ms`, `umbral` (copiado del ensayo). |
 | `tmaniobras_platos` | PK (`maniobra_id`, `plato`), FK a `tmaniobras` `ON DELETE CASCADE`: `estatico`, `maximo`, `minimo`, `lecturas`, `capacidad` (copiada del ensayo). |
 
-- Ensayos: `insertEnsayo` (cabecera, devuelve el id o -1), `insertManiobra` (cabecera + 9 platos en una transacción,
+- Ensayos: `insertEnsayo` (cabecera, devuelve el id o -1), `insertManiobra` (cabecera + un plato por celda en uso, en una transacción,
   id o -1), `getEnsayos` (id descendente, con sus maniobras por número y sus platos) y `deleteEnsayo` /
   `deleteManiobra` / `deleteEnsayos`, que confían en el CASCADE. Los lee `EnsayosPage` (historial).
 - `PRAGMA foreign_keys = ON` se ejecuta en `onConfigure`, o sea en cada apertura (en sqflite el pragma es por conexión).
@@ -318,14 +320,15 @@ platos y el `UPDATE` de la configuración fallaba con "no such column: plato5". 
 
 Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guardan las maniobras, en las tablas de ensayos.
 
-1. `NuevePlatosPage` recalcula el total y los % en vivo en cada `Obx` (`setPesoTotalByList` con los 9 pesos); no se guardan.
+1. `NuevePlatosPage` recalcula el total y los % en vivo en cada `Obx` (`setPesoTotalByList` con los pesos de las celdas en uso); no se guardan.
 2. Historial: el botón del Home lleva a `EnsayosPage` (ruta `ensayos`).
-3. Exportación de ensayos: `compartirArchivo` (botón compartir del Home) llama `Exportar.writeFileEnsayos`, que genera `ensayos.xlsx` (en `getExternalStorageDirectory()` en Android) con la hoja `maniobras`, **una fila por maniobra y plato**, de los ensayos más viejos a los más nuevos (`Exportar.filasEnsayos`): `ensayo_id`, `tolva`, `fecha`, `maniobra`, `hora_inicio`, `hora_fin`, `duracion_s` (1 decimal), `plato`, `nombre`, `capacidad`, `estatico`, `maximo`, `minimo`, `lecturas`, `factor_cresta`, `por_cap` y `estado` (con el umbral copiado en la maniobra). El encabezado sale de las claves de `ManiobraModel.toExportRows`. Devuelve 1, 0 sin maniobras o -1 si falla; con 0 o -1 un SnackBar avisa y no se comparte. Si no, lo comparte con share_plus (asunto "Balanzas Hook, ensayo 9 platos").
+3. Exportación de ensayos: `compartirArchivo` (botón compartir del Home) llama `Exportar.writeFileEnsayos`, que genera `ensayos.xlsx` (en `getExternalStorageDirectory()` en Android) con la hoja `maniobras`, **una fila por maniobra y plato**, de los ensayos más viejos a los más nuevos (`Exportar.filasEnsayos`): `ensayo_id`, `tolva`, `fecha`, `maniobra`, `hora_inicio`, `hora_fin`, `duracion_s` (1 decimal), `plato`, `nombre`, `capacidad`, `estatico`, `maximo`, `minimo`, `lecturas`, `factor_cresta`, `por_cap` y `estado` (con el umbral copiado en la maniobra). El encabezado sale de las claves de `ManiobraModel.toExportRows`. Devuelve 1, 0 sin maniobras o -1 si falla; con 0 o -1 un SnackBar avisa y no se comparte. Si no, lo comparte con share_plus (asunto "Balanzas Hook, ensayo de tolva").
 
 ## Tests
 
 - `test/controllers/calculos_9platos_test.dart`: total, subtotal de juego, porcentajes de plato, juego y lado, total cero y pesos inválidos.
 - `test/BaseDeDatos/settings/db_config_test.dart`: SQL de `DBconfig.completarColumnas` (tabla de 4 platos y tabla completa) y de `tipo_conexion`.
+- `test/widgets/nueve_platos/cantidad_celdas_test.dart`: `NuevePlatosPage` con 4 a 9 celdas (platos, juegos y total) e `InicioEnsayoPage` con 4 (conserva las capacidades ocultas).
 - `test/config/platos_cantidad_test.dart`: platos que se usan con cada cantidad de celdas.
 - `test/config/platos_ble_test.dart`: equipo y canal BLE de cada plato.
 - `test/data/ble/ble_scale_parser_test.dart`: `BleScaleParser` (uno y dos canales, pesos nulos o no numéricos, `estBalanza`, tramas que no son JSON de peso).

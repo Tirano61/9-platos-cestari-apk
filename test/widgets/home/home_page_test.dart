@@ -32,6 +32,13 @@ void main() {
     // El mismo equipo en las dos celdas del juego 1.
     expect(find.text('Equipo con un nombre bastante largo'), findsNWidgets(2));
     expect(find.text('Sin vincular'), findsNWidgets(7));
+
+    // Con 4 celdas: J1 y J2, sin enganche.
+    config.cantidadCeldas.value = 4;
+    await tester.pump();
+    expect(find.text('ENGANCHE'), findsNothing);
+    expect(find.text('J2 DER'), findsOneWidget);
+    expect(find.text('J3 IZQ'), findsNothing);
     expect(tester.takeException(), isNull);
 
     for (final plato in platos) {

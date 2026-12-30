@@ -2,7 +2,7 @@ import 'package:nueve_platos_cestari/config/platos.dart';
 import 'package:nueve_platos_cestari/models/ensayos/maniobra_plato.dart';
 
 /// Una maniobra del ensayo: cabecera (tmaniobras) y el resultado de cada plato
-/// (tmaniobras_platos, indice 0 = plato 1).
+/// que se uso (tmaniobras_platos, en orden; con una cantidad par no esta el 1).
 class ManiobraModel {
   const ManiobraModel({
     this.id,

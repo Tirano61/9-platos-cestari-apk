@@ -61,9 +61,13 @@ void main() {
     enlace.conexiones[0].mandar('{"peso":1}');
     enlace.conexiones[1].mandar('{"peso":2,"peso2":3}');
 
-    expect(await ComandosPlato.enviarCeroGeneral(), [4, 5, 6, 7, 8, 9]);
+    expect(await ComandosPlato.enviarCeroGeneral([1, 2, 3, 4, 5, 6, 7, 8, 9]), [4, 5, 6, 7, 8, 9]);
     expect(enlace.conexiones[0].comandos, ['AT+CERO\r\n']);
     expect(enlace.conexiones[1].comandos, ['AT+CERO\r\n', 'AT+CERO2\r\n']);
+
+    // Sin la lanza, al enganche no se le manda.
+    expect(await ComandosPlato.enviarCeroGeneral([2, 3, 4, 5]), [4, 5]);
+    expect(enlace.conexiones[0].comandos, ['AT+CERO\r\n']);
   });
 
   group('enviarCalibracionBle', () {

@@ -27,7 +27,7 @@ Las cantidades impares llevan una celda sola en la lanza; el resto va de a pares
 
 1. **`celdasActivas`** (hecho): `platosDeCantidad` en `config/platos.dart`, base v6 (`tconfig.cantidad_celdas`),
    `ConfigController.platosActivos` y conexión solo de los activos. Sin cambios visibles.
-2. **`ensayoCeldasActivas`**: Home, inicio de ensayo, pesaje, total, estático, maniobra, cero general, preferencias y Excel
+2. **`ensayoCeldasActivas`** (hecho): Home, inicio de ensayo, pesaje, total, estático, maniobra, cero general, preferencias y Excel
    usan solo los platos activos. Con 9 se ve igual.
 3. **`selectorCantidadCeldas`**: selector en `DialogConfig` y dibujos nuevos. Va después del 2 para que cada merge deje la
    app usable.

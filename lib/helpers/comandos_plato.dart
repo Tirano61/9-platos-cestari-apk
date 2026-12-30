@@ -27,12 +27,12 @@ class ComandosPlato {
     return _enviarTcp(plato, (conexion) => conexion.enviarCero());
   }
 
-  /// Envia cero a los platos 1..cantidadPlatos y devuelve los que fallaron.
+  /// Envia cero a los [platos] y devuelve los que fallaron.
   ///
   /// Va en secuencia porque [Conexion.cn] es un solo socket.
-  static Future<List<int>> enviarCeroGeneral() async {
+  static Future<List<int>> enviarCeroGeneral(List<int> platos) async {
     final fallidos = <int>[];
-    for (var plato = 1; plato <= cantidadPlatos; plato++) {
+    for (final plato in platos) {
       if (!await enviarCero(plato)) fallidos.add(plato);
     }
     return fallidos;
