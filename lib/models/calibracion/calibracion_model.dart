@@ -45,7 +45,7 @@ class CalibracionModel {
   final int? tiempoEstable;
   final double? kgResetHold;
 
-  /// Solo lectura: no se envia por WiFi.
+  /// Solo lectura por WiFi; por BLE se envia.
   final double? capacidadMaxima;
 
   /// Los 10 campos que se envian tienen valor.

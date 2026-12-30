@@ -45,6 +45,35 @@ class ComandosPlato {
     return valores == null ? null : CalibracionBleModel.parsear(valores);
   }
 
+  static const int _relecturas = 3;
+  static const Duration _pausaRelectura = Duration(seconds: 1);
+
+  /// Guarda por BLE la calibracion de la celda de [plato] y la relee para
+  /// comprobarla: el equipo no tiene una confirmacion documentada. Relee mas de
+  /// una vez por si todavia responde con la anterior.
+  static Future<EnvioCalibracionBle> enviarCalibracionBle(
+    int plato,
+    CalibracionModel calibracion,
+  ) async {
+    final valores = CalibracionBleModel.formatear(calibracion);
+    final enviada = await ble.enviarCalibracion(
+      equipo: equipoBle(plato),
+      canal: canalBle(plato),
+      valores: valores,
+    );
+    if (!enviada) return EnvioCalibracionBle.noEnviada;
+
+    var resultado = EnvioCalibracionBle.sinComprobar;
+    for (var i = 0; i < _relecturas; i++) {
+      await Future<void>.delayed(_pausaRelectura);
+      final leida = await leerCalibracionBle(plato);
+      if (leida == null) continue;
+      if (CalibracionBleModel.formatear(leida) == valores) return EnvioCalibracionBle.guardada;
+      resultado = EnvioCalibracionBle.distinta;
+    }
+    return resultado;
+  }
+
   static bool get _esBle =>
       Get.find<ConfigController>().tipoConexion.value == TipoConexion.ble;
 

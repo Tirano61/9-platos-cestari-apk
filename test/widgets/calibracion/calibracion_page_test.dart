@@ -220,37 +220,101 @@ void main() {
     expect(servicio.leidas, hasLength(2));
   });
 
-  testWidgets('Por Bluetooth muestra los campos solo lectura, sin enviar', (tester) async {
-    tester.view.physicalSize = const Size(360, 740);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final pedidos = <int>[];
-    final lecturas = [null, CalibracionBleModel.parsear('4000,6000,2000,0.01,6,200.00,10,2,1000')];
-    await tester.pumpWidget(MaterialApp(
-      home: CalibracionPage(
-        plato: 3,
-        bluetooth: true,
-        ipPlato: (_) => fail('no usa la IP'),
-        leerBle: (plato) async {
-          pedidos.add(plato);
-          return lecturas.removeAt(0);
-        },
-      ),
-    ));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Revisá que la celda esté conectada'), findsOneWidget);
+  group('Bluetooth', () {
+    const valores = '4000,6000,2000,0.01,6,200.00,10,2,1000';
 
-    await _tocar(tester, 'Leer de nuevo');
-    expect(pedidos, [3, 3]);
-    expect(find.text('Calibración J1 DER'), findsOneWidget);
-    expect(_texto(tester, 'celdas'), '6000');
-    expect(_texto(tester, 'gkfiltro'), '200.0');
-    expect(_texto(tester, 'capacidad_maxima'), '4000.0');
-    expect(find.byKey(const ValueKey('campo_correccion')), findsNothing);
-    expect(find.byKey(const ValueKey('campo_resethold')), findsNothing);
-    expect(tester.widgetList<TextField>(find.byType(TextField)).every((c) => c.readOnly), true);
-    expect(find.text('Enviar calibración'), findsNothing);
-    expect(tester.takeException(), isNull);
+    Future<void> abrir(
+      WidgetTester tester, {
+      required List<String?> lecturas,
+      List<int>? pedidos,
+      List<String>? enviadas,
+      EnvioCalibracionBle resultado = EnvioCalibracionBle.guardada,
+    }) async {
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        home: CalibracionPage(
+          plato: 3,
+          bluetooth: true,
+          ipPlato: (_) => fail('no usa la IP'),
+          leerBle: (plato) async {
+            pedidos?.add(plato);
+            final leida = lecturas.length > 1 ? lecturas.removeAt(0) : lecturas.single;
+            return leida == null ? null : CalibracionBleModel.parsear(leida);
+          },
+          enviarBle: (plato, calibracion) async {
+            expect(plato, 3);
+            enviadas?.add(CalibracionBleModel.formatear(calibracion));
+            return resultado;
+          },
+        ),
+      ));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> escribir(WidgetTester tester, String clave, String texto) =>
+        tester.enterText(find.byKey(ValueKey('campo_$clave')), texto);
+
+    testWidgets('muestra sus 9 campos; si no lee, avisa y reintenta', (tester) async {
+      final pedidos = <int>[];
+      await abrir(tester, lecturas: [null, valores], pedidos: pedidos);
+      expect(find.textContaining('Revisá que la celda esté conectada'), findsOneWidget);
+
+      await _tocar(tester, 'Leer de nuevo');
+      expect(pedidos, [3, 3]);
+      expect(find.text('Calibración J1 DER'), findsOneWidget);
+      expect(find.byType(TextField), findsNWidgets(9));
+      expect(_texto(tester, 'celdas'), '6000');
+      expect(_texto(tester, 'gkfiltro'), '200.0');
+      expect(_texto(tester, 'capacidad_maxima'), '4000');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('envia lo editado, sin hablar de reinicio, y vuelve a leer', (tester) async {
+      final pedidos = <int>[];
+      final enviadas = <String>[];
+      await abrir(tester, lecturas: [valores], pedidos: pedidos, enviadas: enviadas);
+      await escribir(tester, 'capacidad_maxima', '5000');
+      await escribir(tester, 'division', '0,5');
+      await _tocar(tester, 'Enviar calibración');
+      expect(find.textContaining('reiniciar'), findsNothing);
+      await tester.tap(find.text('Enviar'));
+      await tester.pumpAndSettle();
+
+      expect(enviadas, ['5000,6000,2000,0.50,6,200.00,10,2,1000']);
+      expect(find.text('Calibración guardada en J1 DER.'), findsOneWidget);
+      expect(pedidos, hasLength(2));
+    });
+
+    testWidgets('fuera de rango o con mas de 2 decimales no se envia', (tester) async {
+      final enviadas = <String>[];
+      await abrir(tester, lecturas: [valores], enviadas: enviadas);
+      await escribir(tester, 'capacidad_maxima', '150'); // menos que kg filtro
+      await escribir(tester, 'sensibilidad', '499');
+      await escribir(tester, 'division', '0.015');
+      await _tocar(tester, 'Enviar calibración');
+
+      expect(find.text('Revisá los campos: Sensibilidad, División, Kg filtro.'), findsOneWidget);
+      expect(find.text('Entre 500 y 5000'), findsOneWidget);
+      expect(find.textContaining('Entre 1 y 150,'), findsOneWidget);
+      expect(find.text('Enviar'), findsNothing);
+      expect(enviadas, isEmpty);
+    });
+
+    for (final (resultado, aviso) in [
+      (EnvioCalibracionBle.noEnviada, 'No se pudo enviar'),
+      (EnvioCalibracionBle.distinta, 'no guardó los valores enviados'),
+      (EnvioCalibracionBle.sinComprobar, 'no se pudo comprobar'),
+    ]) {
+      testWidgets('avisa si el envio termina en ${resultado.name}', (tester) async {
+        await abrir(tester, lecturas: [valores], resultado: resultado);
+        await _tocar(tester, 'Enviar calibración');
+        await tester.tap(find.text('Enviar'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining(aviso), findsOneWidget);
+      });
+    }
   });
 
   testWidgets('Cancelar la confirmacion no envia', (tester) async {

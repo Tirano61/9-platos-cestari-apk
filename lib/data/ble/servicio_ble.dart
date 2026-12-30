@@ -90,15 +90,30 @@ class ServicioBle {
   ///
   /// Solo si esa celda esta mandando peso: un equipo de un canal no conoce
   /// AT+CERO2. true indica que se envio; el equipo no confirma que hizo cero.
-  Future<bool> enviarCero({required int equipo, required int canal}) async {
+  Future<bool> enviarCero({required int equipo, required int canal}) =>
+      _enviar(equipo, canal, _comando('AT+CERO', canal));
+
+  /// Guarda en [canal] la calibracion con esos [valores] ('4000,6000,...').
+  /// true indica que se envio: para saber si quedo hay que volver a pedirla.
+  /// Como el cero, solo si esa celda esta mandando peso.
+  Future<bool> enviarCalibracion({
+    required int equipo,
+    required int canal,
+    required String valores,
+  }) =>
+      _enviar(equipo, canal, '${_comando(_calibracion, canal)}=$valores');
+
+  static const String _calibracion = 'AT+CELDACFG';
+
+  Future<bool> _enviar(int equipo, int canal, String comando) async {
     final conexion = _conexionActiva(equipo, canal);
     if (conexion == null) return false;
 
     try {
-      await conexion.enviar('${_comando('AT+CERO', canal)}\r\n');
+      await conexion.enviar('$comando\r\n');
       return true;
     } catch (error) {
-      debugPrint('BLE equipo $equipo canal $canal: no se pudo enviar cero: $error');
+      debugPrint('BLE equipo $equipo canal $canal: no se pudo enviar $comando: $error');
       return false;
     }
   }
@@ -110,7 +125,7 @@ class ServicioBle {
     final conexion = _conexionActiva(equipo, canal);
     if (conexion == null) return null;
 
-    final comando = _comando('AT+CELDACFG', canal);
+    final comando = _comando(_calibracion, canal);
     final linea = RegExp('${RegExp.escape(comando)}=([^\\r\\n]*)[\\r\\n]');
     final valores = Completer<String>();
     var recibido = '';

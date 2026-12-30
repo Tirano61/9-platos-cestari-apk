@@ -17,7 +17,7 @@ App Flutter (Android es el único target real) para pesar una tolva de 3 ejes de
 
 - Plato 1: enganche. Platos 2..9: 4 **juegos** de celdas izq/der (J1 = 2/3 … J4 = 8/9). Los juegos no corresponden a ejes.
 - Cálculos: peso y % de cada plato, subtotal y % de cada juego, lado izq (2+4+6+8) y lado der (3+5+7+9) con su % (`CalculosController`; la pantalla de pesaje ya no los muestra), y total. El enganche no suma a ningún lado.
-- Conexión por **WiFi UDP** (por defecto) o Bluetooth LE, a elegir en la configuración para todos los platos. Por WiFi cada plato emite datagramas a su puerto (8001..8009 por defecto). El cero se manda por TCP a la IP del plato. No hay reset hold. La conexión por BLE está en desarrollo ([docs/plan_ble.md](docs/plan_ble.md)); ya se vinculan los equipos y se recibe el peso, se manda el cero y se lee la calibración; falta enviarla.
+- Conexión por **WiFi UDP** (por defecto) o Bluetooth LE, a elegir en la configuración para todos los platos. Por WiFi cada plato emite datagramas a su puerto (8001..8009 por defecto). El cero se manda por TCP a la IP del plato. No hay reset hold. La conexión por BLE está en desarrollo ([docs/plan_ble.md](docs/plan_ble.md)); ya se vinculan los equipos y se recibe el peso, se manda el cero y se lee y envía la calibración; falta el manual.
 
 Identidad:
 
@@ -154,12 +154,15 @@ lib/models/
                                    32 bits bajos leidos como float, 2 decimales (solo con type u64).
   calibracion/calibracion_ble_model.dart  CalibracionBleModel.parsear('4000,6000,...'): CalibracionModel con los 9
                                    campos de BLE (sin correccion ni kgResetHold), null si no son 9 numeros.
+                                   formatear(calibracion): la misma trama, para enviarla. EnvioCalibracionBle:
+                                   noEnviada / guardada / distinta / sinComprobar.
 lib/helpers/
   comandos_plato.dart              ComandosPlato.enviarCero(plato): TCP a la IP del plato, o ServicioBle por BLE.
                                    enviarCeroGeneral(): cero a los 9 en secuencia; devuelve los que fallaron.
                                    ipPlato(n): IP de origen de los datagramas del plato (null si no hay:
                                    adreess '0' o vacio); la usan el cero y la calibracion.
-                                   leerCalibracionBle(plato): CalibracionModel o null.
+                                   leerCalibracionBle(plato): CalibracionModel o null. enviarCalibracionBle(plato,
+                                   calibracion): manda una vez y relee hasta 3 para comprobar.
   exportar_xml.dart                A pesar del nombre exporta XLSX: writeFileEnsayos (ensayos.xlsx, hoja
                                    maniobras; filas de filasEnsayos) y compartirArchivo (lo genera y lo
                                    comparte).
@@ -231,8 +234,8 @@ lib/Pages/
                                    campos (enteros solo digitos, decimales con coma o punto) y la capacidad
                                    maxima solo lectura. Enviar calibracion valida (marca los invalidos y no
                                    envia), confirma, deshabilita mientras envia, avisa y vuelve a leer.
-                                   Con bluetooth: true lee con leerBle (inyectable), muestra 8 campos y la
-                                   capacidad maxima, solo lectura y sin enviar.
+                                   Con bluetooth: true usa leerBle y enviarBle (inyectables) y los 9 campos de
+                                   BLE, incluida la capacidad maxima, con los rangos del protocolo.
 lib/Widgets/                       Comunes: BottonBarApp, IconBottonBarWidget, WidgetButton,
                                    ConnectionWidget (icono WiFi o bluetooth), DialogBorrar (titulo, mensaje y onBorrar; cierra con
                                    true si borro) y TablaManiobra (plato, estatico, max, min, FC, % cap y
@@ -274,7 +277,7 @@ Rutas registradas en `main.dart`: `home`, `ensayos`, `platos`, `inicioEnsayo`, `
 4. Reconexión: la dispara el timer de `PesoController`, pero solo si el equipo entero está cortado o lleva 8 s sin mandar nada. Si falta `peso2`, el plato DER queda desconectado sin cortar al IZQ.
 5. Por BLE `adreess` es la MAC, así que `ComandosPlato.ipPlato` devuelve null: la calibración no sale por WiFi.
 6. Cero: `ComandosPlato.enviarCero` elige según `tipoConexion`; por BLE llama `ServicioBle.enviarCero`, que escribe `AT+CERO\r\n` o `AT+CERO2\r\n` solo si esa celda mandó peso en los últimos 5 s (así `AT+CERO2` no llega a un equipo de un canal). `true` quiere decir enviado: el equipo no confirma. El cero general y el borrado del estático son los mismos que por WiFi.
-7. Calibración (solo lectura): `ComandosPlato.leerCalibracionBle` llama `ServicioBle.pedirCalibracion`, que activa la recepción por `ABF2` (la primera vez), manda `AT+CELDACFG?\r\n` o `AT+CELDACFG2?\r\n` con la misma condición que el cero y espera la respuesta de ese canal hasta 5 s. No corta el peso. Enviarla espera la definición de firmware (paso 7b de `docs/plan_ble.md`).
+7. Calibración: `ComandosPlato.leerCalibracionBle` llama `ServicioBle.pedirCalibracion`, que activa la recepción por `ABF2` (la primera vez), manda `AT+CELDACFG?\r\n` o `AT+CELDACFG2?\r\n` con la misma condición que el cero y espera la respuesta de ese canal hasta 5 s. No corta el peso. `ComandosPlato.enviarCalibracionBle` manda `AT+CELDACFG=...` o `AT+CELDACFG2=...` con los 9 campos y, como el equipo no tiene una confirmación documentada, relee (hasta 3 veces, con 1 s de pausa) y compara con lo enviado.
 
 ## Calibración de un plato (WiFi HTTP)
 
@@ -322,7 +325,7 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
 - `test/BaseDeDatos/settings/db_config_test.dart`: SQL de `DBconfig.completarColumnas` (tabla de 4 platos y tabla completa) y de `tipo_conexion`.
 - `test/config/platos_ble_test.dart`: equipo y canal BLE de cada plato.
 - `test/data/ble/ble_scale_parser_test.dart`: `BleScaleParser` (uno y dos canales, pesos nulos o no numéricos, `estBalanza`, tramas que no son JSON de peso).
-- `test/data/ble/servicio_ble_test.dart`: `ServicioBle` y `FuenteBle` con un enlace falso (conexión compartida, de a un equipo, falta de `peso2`, equipo mudo, corte, intentos descartados, intercambio de direcciones, comando de cero de cada canal y casos en que no se envía; pedido de calibración: cada canal, respuesta partida y sin respuesta) y con el timer de `PesoController`.
+- `test/data/ble/servicio_ble_test.dart`: `ServicioBle` y `FuenteBle` con un enlace falso (conexión compartida, de a un equipo, falta de `peso2`, equipo mudo, corte, intentos descartados, intercambio de direcciones, comando de cero de cada canal y casos en que no se envía; pedido de calibración: cada canal, respuesta partida y sin respuesta; envío de la calibración) y con el timer de `PesoController`.
 - `test/data/fuente_configurada_test.dart`: `FuenteConfigurada` elige la fuente y detiene la otra.
 - `test/Models/config_model_test.dart`: `ConfigModel` (tipo de conexión, equipos), `EquipoBleModel` y `ConfigController.setConfig`.
 - `test/BaseDeDatos/ensayos/service_ensayos_test.dart`: `ServiceEnsayos` contra `test/moks/db_ensayos_mock.dart` (base en memoria con ids, orden descendente, cascada y `fallar` para simular -1).
@@ -334,7 +337,7 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
 - `test/controllers/ensayo_controller_test.dart`: valores iniciales de `EnsayoController`, `iniciarEnsayo`, `tomarEstatico` (con `leerPesos` inyectado), `borrarEstatico`, iniciar / terminar / descartar maniobra (con `platos` inyectado), pantalla encendida durante la maniobra (con `pantallaEncendida` inyectado), guardado de las maniobras (con `ensayos` inyectado: un ensayo por tolva, umbral y capacidad copiados, reintento si falla) y `alarma` (peso actual, máximo durante la maniobra, sin capacidad, umbral del ensayo).
 - `test/widgets/nueve_platos/plato_widget_alarma_test.dart`: colores del título y el borde de `PlatoWidget` según `nivelAlarma`, en un teléfono chico sin desbordes, y el mínimo (izq) y máximo (der) dentro del plato (con valores y con `-`); ícono de conexión WiFi o Bluetooth.
 - `test/Models/calibracion_model_test.dart`: parseo clásico (ejemplo del documento con `correccion` entero) y ESP32 (ejemplo, tabla de `floatDesdeU64`, `type` que no es `u64`, `kgFiltroMov` truncado, sin `Configuracion.Balanza`), `toSaveQuery` (nombres, orden, `10.0`, sin capacidad), `completa` y `copyWith`.
-- `test/Models/calibracion_ble_model_test.dart`: `CalibracionBleModel.parsear` (respuesta real, campos de más o de menos, valores inválidos).
+- `test/Models/calibracion_ble_model_test.dart`: `CalibracionBleModel.parsear` (respuesta real, campos de más o de menos, valores inválidos) y `formatear`.
 - `test/Models/maniobra_plato_test.dart`: factor de cresta, % cap y estado (ejemplo del documento, = umbral, = 100 %, > 100 %, capacidad vacía o 0, estático 0, sin lecturas, redondeo).
 - `test/widgets/nueve_platos/dialog_maniobra_test.dart`: `formatoDuracion` y el diálogo con la tabla en un teléfono angosto.
 - `test/widgets/nueve_platos/dialog_salir_test.dart`: `mensajeSalida` en cada situación (sin maniobras, con estático, maniobras guardadas, maniobra en curso).
@@ -342,10 +345,10 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
 - `test/controllers/peso_controller_fuente_test.dart`: `PesoController` con una `FuentePeso` falsa (lectura, desconexión a los 5 s, reconexión solo si la fuente la necesita, cierre).
 - `test/controllers/peso_controller_registro_test.dart`: `iniciarRegistro` / `registrarLectura` / `detenerRegistro` / `limpiarRegistro` de `PesoController` (sin UDP).
 - `test/Providers/calibracion_wifi_test.dart`: `CalibracionWifi` con `MockClient` (lectura clásica, fallback a ESP32 por excepción, 404, JSON inválido y timeout, ESP32 inválido, los dos fallan; envío con la URL del documento y el reset, reset que falla, código ≠ 200 y error de red sin reset, modelo incompleto sin peticiones).
-- `test/widgets/calibracion/calibracion_page_test.dart`: `CalibracionPage` en un teléfono angosto con servicio falso (valores leídos, campo que no vino, sin IP y Reintentar, error de lectura, campo inválido que no envía, envío del modelo editado con botones deshabilitados y relectura, envío fallido, cancelar; por Bluetooth, solo lectura).
+- `test/widgets/calibracion/calibracion_page_test.dart`: `CalibracionPage` en un teléfono angosto con servicio falso (valores leídos, campo que no vino, sin IP y Reintentar, error de lectura, campo inválido que no envía, envío del modelo editado con botones deshabilitados y relectura, envío fallido, cancelar; por Bluetooth: 9 campos, rangos, envío y cada resultado).
 - `test/widgets/home/dialog_config_test.dart`: `DialogConfig` en un teléfono angosto (un botón de calibrar por plato con su tooltip, cada botón abre `'calibracion'` con su número, al volver el diálogo sigue con los puertos editados sin guardar; en Bluetooth: filas, vincular sin repetir, desvincular, aviso sin permisos y calibrar cada celda solo con lo guardado).
 - `test/widgets/home/home_page_test.dart`: la tarjeta del Home muestra el puerto por WiFi y el equipo por Bluetooth.
-- `test/helpers/comandos_plato_test.dart`: `ComandosPlato.ipPlato` (IP conocida, `'0'` o vacío, plato no registrado, BLE) y cero general por BLE.
+- `test/helpers/comandos_plato_test.dart`: `ComandosPlato.ipPlato` (IP conocida, `'0'` o vacío, plato no registrado, BLE), cero general por BLE y `enviarCalibracionBle` (cada resultado).
 - `test/helpers/preferencias_ensayo_test.dart`: `PreferenciasEnsayo` con `SharedPreferences.setMockInitialValues` (valores por defecto, guardar y leer, claves).
 - `integration_test/app_test.dart` está vacío.
 
