@@ -4,7 +4,7 @@ Referencia rápida del proyecto para trabajar con Claude Code. Código, comentar
 
 ## Qué es la app
 
-App Flutter (Android es el único target real) para pesar una tolva de 3 ejes de Cestari con **9 balanzas inalámbricas** ("platos", una por celda) de Balanzas Hook. Hay un solo tipo de pesaje: **9 platos**.
+App Flutter (Android es el único target real) para pesar una tolva de 3 ejes de Cestari con **9 balanzas inalámbricas** ("platos", una por celda) de Balanzas Hook. La cantidad se elige en la configuración, de 3 a 9 celdas (9 por defecto): las impares llevan enganche; el resto va de a pares ([docs/plan_cantidad_celdas.md](docs/plan_cantidad_celdas.md)).
 
 ```
             [1 ENGANCHE]
@@ -24,7 +24,7 @@ Identidad:
 - package Dart `nueve_platos_cestari`;
 - `applicationId` / namespace `com.dramirez.nueveplatoscestari` (se instala junto a la app vieja "Platos" sin pisarla);
 - label Android (`android:label` del AndroidManifest): "Platos Tester"; el manual de usuario usa ese nombre;
-- versión en `pubspec.yaml`: `1.1.0+2`.
+- versión en `pubspec.yaml`: `1.2.0+3`.
 
 La app no va al Play Store. Nació como copia de "Cuatro Platos" y se reformó en 10 PRs ([docs/plan_9_platos.md](docs/plan_9_platos.md), todos hechos).
 
@@ -57,7 +57,7 @@ fvm dart run flutter_launcher_icons         # regenerar icono (assets/icon.png)
 
 Para probar la conexión real hacen falta las balanzas físicas: UDP no se puede simular desde el emulador sin las antenas.
 
-Estado de `flutter analyze` al 06/10/2026: 0 errores, 0 warnings, 2 `info` preexistentes (`file_names` en `homePage.dart` y `SizeScreen.dart`). No introducir nuevos; no hace falta corregir estos salvo que se pida. `flutter test`: 211 tests en verde (30/12/2026).
+Estado de `flutter analyze` al 06/10/2026: 0 errores, 0 warnings, 2 `info` preexistentes (`file_names` en `homePage.dart` y `SizeScreen.dart`). No introducir nuevos; no hace falta corregir estos salvo que se pida. `flutter test`: 212 tests en verde (30/12/2026).
 
 ## Mapa del código (`lib/`)
 
@@ -390,6 +390,6 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
   pantalla de calibración y botón en la configuración). Se implementa de a un paso por PR.
 - `docs/protocolo_ble.md`: protocolo BLE (UUID, JSON de peso, comandos AT), lo definido para los equipos de dos canales y
   la lista de lo que falta definir con el equipo de firmware.
-- `docs/plan_cantidad_celdas.md`: plan **en curso** para elegir de 4 a 9 celdas (pasos, un PR cada uno).
+- `docs/plan_cantidad_celdas.md`: plan de la cantidad de celdas seleccionable, de 3 a 9 (hecho).
 - `docs/plan_ble.md`: plan de la conexión por BLE (pasos 1 a 8 hechos) y lo que falta probar antes de pasar a `main`. Se implementa de a un paso por PR; leer el paso pedido
   antes de empezar.
