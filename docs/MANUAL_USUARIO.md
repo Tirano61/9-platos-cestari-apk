@@ -8,6 +8,7 @@
 
 1. [Qué hace la app](#1-qué-hace-la-app)
 2. [Antes de empezar](#2-antes-de-empezar)
+   - [2.1 Conexiones según la cantidad de celdas](#21-conexiones-según-la-cantidad-de-celdas)
 3. [Pantalla de inicio](#3-pantalla-de-inicio)
 4. [Configuración de la conexión](#4-configuración-de-la-conexión)
 5. [Calibración de un plato](#5-calibración-de-un-plato)
@@ -43,20 +44,8 @@ Con 9 celdas, la disposición es esta:
 - **Platos 2 a 9**: cuatro **juegos** de celdas, cada uno con una celda izquierda y una derecha (J1 = platos 2 y 3,
   J2 = 4 y 5, J3 = 6 y 7, J4 = 8 y 9).
 
-Según la cantidad, se usan estas celdas:
-
-| Celdas | Enganche | Juegos |
-|---|---|---|
-| 3 | sí | J1 |
-| 4 | no | J1 y J2 |
-| 5 | sí | J1 y J2 |
-| 6 | no | J1 a J3 |
-| 7 | sí | J1 a J3 |
-| 8 | no | J1 a J4 |
-| 9 | sí | J1 a J4 |
-
 Las cantidades impares llevan una celda sola en el enganche; el resto va de a pares. La app muestra solo las celdas de la
-cantidad elegida.
+cantidad elegida. En el [punto 2.1](#21-conexiones-según-la-cantidad-de-celdas) está el esquema de cada cantidad.
 
 Con la app se hace un **ensayo**: se identifica la tolva, se carga la capacidad nominal de cada celda, se toma el peso
 en reposo (**estático**) y después se registran **maniobras** (marcha, giro, badén, pendiente, frenada…). En cada
@@ -82,11 +71,60 @@ para todos los platos. De fábrica viene con 9 celdas y en WiFi.
 **Si los equipos son Bluetooth**
 
 1. Encender la tablet y activar el **Bluetooth**.
-2. Encender los equipos: uno para el enganche, si la tolva lo lleva, y uno para cada juego, que trae sus dos celdas. Con
-   9 celdas son **5**.
+2. Encender los equipos: uno para el enganche, si la tolva lo lleva, y uno para cada juego, que trae sus dos celdas. En
+   el punto 2.1 está cuántos son.
 3. Abrir la app. La primera vez, Android pide permiso para usar los dispositivos cercanos (en versiones viejas, la
    ubicación): hay que **aceptarlo**.
 4. La primera vez, vincular cada equipo a su lugar (ver el punto 4). Después la app se conecta sola.
+
+### 2.1 Conexiones según la cantidad de celdas
+
+La cantidad de equipos depende de la cantidad de celdas y del tipo de conexión:
+
+- **WiFi**: un equipo **por celda**. Cada uno manda su peso a su propio puerto.
+- **Bluetooth**: un equipo **por juego**, que trae las dos celdas (canal 1 = izquierda, canal 2 = derecha), y uno solo para
+  el enganche.
+
+| Celdas | Enganche | Juegos | Equipos WiFi | Equipos Bluetooth |
+|---|---|---|---|---|
+| **3** | sí | J1 | 3 | 2 |
+| **4** | no | J1 y J2 | 4 | 2 |
+| **5** | sí | J1 y J2 | 5 | 3 |
+| **6** | no | J1 a J3 | 6 | 3 |
+| **7** | sí | J1 a J3 | 7 | 4 |
+| **8** | no | J1 a J4 | 8 | 4 |
+| **9** | sí | J1 a J4 | 9 | 5 |
+
+En los esquemas, la lanza está arriba. Los puertos son los de fábrica y se pueden cambiar en la configuración (punto 4.1).
+Sin enganche, el puerto 8001 no se usa: J1 IZQ sigue en el 8002.
+
+#### 3 celdas: enganche y 1 juego
+
+<p align="center"><img src="manual/img/conexion-3-celdas.png" width="700" alt="Conexiones con 3 celdas"></p>
+
+#### 4 celdas: 2 juegos
+
+<p align="center"><img src="manual/img/conexion-4-celdas.png" width="700" alt="Conexiones con 4 celdas"></p>
+
+#### 5 celdas: enganche y 2 juegos
+
+<p align="center"><img src="manual/img/conexion-5-celdas.png" width="700" alt="Conexiones con 5 celdas"></p>
+
+#### 6 celdas: 3 juegos
+
+<p align="center"><img src="manual/img/conexion-6-celdas.png" width="700" alt="Conexiones con 6 celdas"></p>
+
+#### 7 celdas: enganche y 3 juegos
+
+<p align="center"><img src="manual/img/conexion-7-celdas.png" width="700" alt="Conexiones con 7 celdas"></p>
+
+#### 8 celdas: 4 juegos
+
+<p align="center"><img src="manual/img/conexion-8-celdas.png" width="700" alt="Conexiones con 8 celdas"></p>
+
+#### 9 celdas: enganche y 4 juegos
+
+<p align="center"><img src="manual/img/conexion-9-celdas.png" width="700" alt="Conexiones con 9 celdas"></p>
 
 ---
 
