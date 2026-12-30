@@ -27,6 +27,15 @@ class RecibirPesoModel {
   bool get conexion => rx.conexion.value;
   set setConexion(bool conexion) => rx.conexion.value = conexion;
 
+  /// Vuelve al estado inicial: sin datos y desconectado.
+  void reiniciar() {
+    setPeso = '0';
+    setEstable = '0';
+    setAdreess = '0';
+    setConexion = false;
+    rx.tension.value = 0;
+  }
+
   int get tension => rx.tension.value;
   set setTension(String tension) {
     final parsed = double.tryParse(tension);

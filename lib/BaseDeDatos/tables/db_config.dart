@@ -18,14 +18,25 @@ class DBconfig{
   static final String _defTipoConexion =
       "$fconTipoConexion text NOT NULL DEFAULT '${TipoConexion.udp.name}'";
 
+  /// Columna con la cantidad de celdas elegida (4..9).
+  static const String fconCantidadCeldas = 'cantidad_celdas';
+
+  static const String _defCantidadCeldas =
+      "$fconCantidadCeldas INTEGER NOT NULL DEFAULT $cantidadPlatos";
+
   static final String createTableConfig = "CREATE TABLE $tableNameConfig ("
       "$fconId INTEGER PRIMARY KEY AUTOINCREMENT, "
       "${[for (var n = 1; n <= cantidadPlatos; n++) '${fconPlato(n)} text'].join(', ')}, "
-      "$_defTipoConexion);";
+      "$_defTipoConexion, "
+      "$_defCantidadCeldas);";
 
   /// SQL que agrega tipo_conexion a una tconfig anterior a la v5: queda en WiFi.
   static final String agregarTipoConexion =
       "ALTER TABLE $tableNameConfig ADD COLUMN $_defTipoConexion;";
+
+  /// SQL que agrega cantidad_celdas a una tconfig anterior a la v6: quedan las 9.
+  static const String agregarCantidadCeldas =
+      "ALTER TABLE $tableNameConfig ADD COLUMN $_defCantidadCeldas;";
 
   /// SQL que agrega a tconfig las columnas de plato que no estan en
   /// [columnasExistentes], con el puerto por defecto. Una base creada con la

@@ -20,6 +20,12 @@ void main() {
   test('v5: tipo_conexion se agrega en udp, igual que en una base nueva', () {
     const columna = "tipo_conexion text NOT NULL DEFAULT 'udp'";
     expect(DBconfig.agregarTipoConexion, 'ALTER TABLE tconfig ADD COLUMN $columna;');
-    expect(DBconfig.createTableConfig, endsWith('plato9 text, $columna);'));
+    expect(DBconfig.createTableConfig, contains('plato9 text, $columna, '));
+  });
+
+  test('v6: cantidad_celdas se agrega en 9, igual que en una base nueva', () {
+    const columna = 'cantidad_celdas INTEGER NOT NULL DEFAULT 9';
+    expect(DBconfig.agregarCantidadCeldas, 'ALTER TABLE tconfig ADD COLUMN $columna;');
+    expect(DBconfig.createTableConfig, endsWith(', $columna);'));
   });
 }

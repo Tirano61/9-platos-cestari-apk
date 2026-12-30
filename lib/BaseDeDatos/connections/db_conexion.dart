@@ -22,7 +22,7 @@ import 'package:path/path.dart' as p;
 class DBconeccion implements ConfigInterface, EnsayosInterface {
 
   static final DBconeccion db = DBconeccion._internal();
-  final int dbVersion = 5;
+  final int dbVersion = 6;
   static Database? _database;
 
   DBconeccion._internal();
@@ -66,6 +66,8 @@ class DBconeccion implements ConfigInterface, EnsayosInterface {
           await db.execute(DBconfig.agregarTipoConexion);
           await db.execute(DBEquiposBle.createTable);
         }
+        // v6: cantidad de celdas.
+        if (oldVersion < 6) await db.execute(DBconfig.agregarCantidadCeldas);
       },
     );
   }
