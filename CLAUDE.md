@@ -4,7 +4,7 @@ Referencia rápida del proyecto para trabajar con Claude Code. Código, comentar
 
 ## Qué es la app
 
-App Flutter (Android es el único target real) para pesar una tolva de 3 ejes de Cestari con **9 balanzas inalámbricas** ("platos", una por celda) de Balanzas Hook. Hay un solo tipo de pesaje: **9 platos**.
+App Flutter (Android es el único target real) para pesar una tolva de 3 ejes de Cestari con **9 balanzas inalámbricas** ("platos", una por celda) de Balanzas Hook. La cantidad se elige en la configuración, de 3 a 9 celdas (9 por defecto): las impares llevan enganche; el resto va de a pares ([docs/plan_cantidad_celdas.md](docs/plan_cantidad_celdas.md)).
 
 ```
             [1 ENGANCHE]
@@ -15,7 +15,7 @@ App Flutter (Android es el único target real) para pesar una tolva de 3 ejes de
      LADO IZQ             LADO DER
 ```
 
-- Plato 1: enganche. Platos 2..9: 4 **juegos** de celdas izq/der (J1 = 2/3 … J4 = 8/9). Los juegos no corresponden a ejes.
+- Plato 1: enganche. Platos 2..9: 4 **juegos** de celdas izq/der (J1 = 2/3 … J4 = 8/9). En la tolva de 9 celdas, que tiene 3 ejes, los juegos no corresponden a ejes; con 1 a 3 juegos, cada uno es un eje.
 - Cálculos: peso y % de cada plato, subtotal y % de cada juego, lado izq (2+4+6+8) y lado der (3+5+7+9) con su % (`CalculosController`; la pantalla de pesaje ya no los muestra), y total. El enganche no suma a ningún lado.
 - Conexión por **WiFi UDP** (por defecto) o Bluetooth LE, a elegir en la configuración para todos los platos. Por WiFi cada plato emite datagramas a su puerto (8001..8009 por defecto). El cero se manda por TCP a la IP del plato. No hay reset hold. Por BLE hay un equipo por juego (dos celdas) y uno para el enganche: peso, cero y calibración ([docs/plan_ble.md](docs/plan_ble.md)).
 
@@ -24,7 +24,7 @@ Identidad:
 - package Dart `nueve_platos_cestari`;
 - `applicationId` / namespace `com.dramirez.nueveplatoscestari` (se instala junto a la app vieja "Platos" sin pisarla);
 - label Android (`android:label` del AndroidManifest): "Platos Tester"; el manual de usuario usa ese nombre;
-- versión en `pubspec.yaml`: `1.1.0+2`.
+- versión en `pubspec.yaml`: `1.2.0+3`.
 
 La app no va al Play Store. Nació como copia de "Cuatro Platos" y se reformó en 10 PRs ([docs/plan_9_platos.md](docs/plan_9_platos.md), todos hechos).
 
@@ -57,7 +57,7 @@ fvm dart run flutter_launcher_icons         # regenerar icono (assets/icon.png)
 
 Para probar la conexión real hacen falta las balanzas físicas: UDP no se puede simular desde el emulador sin las antenas.
 
-Estado de `flutter analyze` al 06/10/2026: 0 errores, 0 warnings, 2 `info` preexistentes (`file_names` en `homePage.dart` y `SizeScreen.dart`). No introducir nuevos; no hace falta corregir estos salvo que se pida. `flutter test`: 211 tests en verde (30/12/2026).
+Estado de `flutter analyze` al 06/10/2026: 0 errores, 0 warnings, 2 `info` preexistentes (`file_names` en `homePage.dart` y `SizeScreen.dart`). No introducir nuevos; no hace falta corregir estos salvo que se pida. `flutter test`: 212 tests en verde (30/12/2026).
 
 ## Mapa del código (`lib/`)
 
@@ -68,11 +68,12 @@ lib/main.dart                      Bootstrap: Get.put(ConfigController), un Peso
                                    (tag 'plato1'..'plato9'), carga la config de la DB (o inserta los
                                    puertos por defecto), conecta los de la cantidad elegida (HelpersConfig.conectarPlatos), rutas.
 lib/config/
-  platos.dart                      cantidadPlatos = 9 (el maximo), minimoCeldas = 4, platosDeCantidad(c)
+  platos.dart                      cantidadPlatos = 9 (el maximo), minimoCeldas = 3, platosDeCantidad(c)
                                    (impares: la lanza, plato 1, mas pares; pares: sin plato 1; cada plato
                                    conserva su numero) y nombrePlato(n): 'ENGANCHE', 'J1 IZQ' .. 'J4 DER'.
                                    Dibujo de la tolva: DibujoTolva.para(platos) segun los juegos (tolva.png con
-                                   4; tolva_2_juegos.png y tolva_3_juegos.png, sin ruedas): imagen, proporcion y
+                                   4; tolva_1_juego.png, tolva_2_juegos.png y
+                                   tolva_3_juegos.png, con un eje por juego): imagen, proporcion y
                                    posicion(n) (fracciones x/y del campo de cada celda). esLadoDerecho(n).
                                    BLE: equipoBle(n) y canalBle(n) (que equipo y canal traen al plato) y
                                    equiposDe(platos), platosDelEquipo(e) y nombreEquipoBle(e) ('Enganche',
@@ -197,7 +198,7 @@ lib/Pages/
   Home/homePage.dart               Card con el puerto (o el equipo BLE) y el estado de conexion de cada plato (fila del
                                    enganche, si se usa, + una fila izq/der por juego), boton "Iniciar ensayo" (ruta 'inicioEnsayo'),
                                    engranaje -> DialogConfig, barra inferior (ver ensayos / compartir XLSX).
-  Home/widgets/dialog_config.dart  Selector de cantidad de celdas (4 a 9; se aplica con OK y conserva puertos y
+  Home/widgets/dialog_config.dart  Selector de cantidad de celdas (3 a 9; se aplica con OK y conserva puertos y
                                    equipos de las que no se ven) y selector WiFi / Bluetooth. En WiFi, un
                                    InputTextConfig por plato en uso (con scroll), cada uno con un
                                    IconButton de calibrar al lado (Icons.tune, key 'calibrar_N') que abre
@@ -307,7 +308,7 @@ platos y el `UPDATE` de la configuración fallaba con "no such column: plato5". 
 
 | Tabla | Contenido |
 |---|---|
-| `tconfig` | Una sola fila (`id = 1`): `plato1..plato9` con los puertos (por defecto 8001..8009), `tipo_conexion` (`udp` o `ble`) y `cantidad_celdas` (4 a 9). |
+| `tconfig` | Una sola fila (`id = 1`): `plato1..plato9` con los puertos (por defecto 8001..8009), `tipo_conexion` (`udp` o `ble`) y `cantidad_celdas` (3 a 9). |
 | `tequipos_ble` | Una fila por equipo BLE vinculado: `equipo` (PK), `direccion` (MAC, única), `nombre`. Se reemplaza entera al guardar la configuración, en la misma transacción. |
 | `tensayos` | `id`, `tolva`, `fecha` (dd/MM/yyyy, la de la primera maniobra), `created_at` (ISO 8601). |
 | `tmaniobras` | `id`, `ensayo_id` (FK a `tensayos` `ON DELETE CASCADE`, con índice), `numero`, `hora_inicio` / `hora_fin` (HH:mm:ss), `duracion_ms`, `umbral` (copiado del ensayo). |
@@ -331,7 +332,7 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
 
 - `test/controllers/calculos_9platos_test.dart`: total, subtotal de juego, porcentajes de plato, juego y lado, total cero y pesos inválidos.
 - `test/BaseDeDatos/settings/db_config_test.dart`: SQL de `DBconfig.completarColumnas` (tabla de 4 platos y tabla completa) y de `tipo_conexion`.
-- `test/widgets/nueve_platos/cantidad_celdas_test.dart`: `NuevePlatosPage` con 4 a 9 celdas (platos, juegos y total) e `InicioEnsayoPage` con 4 (conserva las capacidades ocultas).
+- `test/widgets/nueve_platos/cantidad_celdas_test.dart`: `NuevePlatosPage` con 3 a 9 celdas (platos, juegos y total) e `InicioEnsayoPage` con 4 (conserva las capacidades ocultas).
 - `test/config/platos_cantidad_test.dart`: platos que se usan con cada cantidad de celdas.
 - `test/config/platos_ble_test.dart`: equipo y canal BLE de cada plato.
 - `test/data/ble/ble_scale_parser_test.dart`: `BleScaleParser` (uno y dos canales, pesos nulos o no numéricos, `estBalanza`, tramas que no son JSON de peso).
@@ -389,6 +390,6 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
   pantalla de calibración y botón en la configuración). Se implementa de a un paso por PR.
 - `docs/protocolo_ble.md`: protocolo BLE (UUID, JSON de peso, comandos AT), lo definido para los equipos de dos canales y
   la lista de lo que falta definir con el equipo de firmware.
-- `docs/plan_cantidad_celdas.md`: plan **en curso** para elegir de 4 a 9 celdas (pasos, un PR cada uno).
+- `docs/plan_cantidad_celdas.md`: plan de la cantidad de celdas seleccionable, de 3 a 9 (hecho).
 - `docs/plan_ble.md`: plan de la conexión por BLE (pasos 1 a 8 hechos) y lo que falta probar antes de pasar a `main`. Se implementa de a un paso por PR; leer el paso pedido
   antes de empezar.

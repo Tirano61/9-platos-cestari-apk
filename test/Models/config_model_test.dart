@@ -38,10 +38,10 @@ void main() {
   });
 
   test('Cantidad de celdas ausente o fuera de rango: las 9', () {
-    for (final valor in [null, 0, 3, 10, '5']) {
+    for (final valor in [null, 0, 2, 10, '5']) {
       expect(ConfigModel.fromJson({'cantidad_celdas': valor}).cantidadCeldas, 9);
     }
-    expect(ConfigModel.fromJson({'cantidad_celdas': 4}).cantidadCeldas, 4);
+    expect(ConfigModel.fromJson({'cantidad_celdas': 3}).cantidadCeldas, 3);
   });
 
   test('EquipoBleModel toDb / fromDb', () {
