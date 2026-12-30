@@ -21,6 +21,9 @@ class ConfigModel {
     /// Puerto UDP de cada plato: el indice 0 es el plato 1.
     final List<String> puertos;
     final TipoConexion tipoConexion;
+    /// Cantidad de celdas de la tolva. [puertos] y [equiposBle] pueden tener
+    /// tambien los de las que no se usan: se conservan.
+    final int cantidadCeldas;
     /// Equipos BLE vinculados (tabla tequipos_ble, no van en [toJson]).
     final List<EquipoBleModel> equiposBle;
 
@@ -28,8 +31,10 @@ class ConfigModel {
         this.id,
         required this.puertos,
         this.tipoConexion = TipoConexion.udp,
+        this.cantidadCeldas = cantidadPlatos,
         this.equiposBle = const [],
-    }) : assert(puertos.length == cantidadPlatos);
+    }) : assert(puertos.length == cantidadPlatos),
+         assert(cantidadCeldas >= minimoCeldas && cantidadCeldas <= cantidadPlatos);
 
     /// Puerto del plato [plato] (1..cantidadPlatos).
     String puerto(int plato) => puertos[plato - 1];
@@ -44,6 +49,7 @@ class ConfigModel {
             json[DBconfig.fconPlato(n)] ?? puertoPorDefecto(n),
         ],
         tipoConexion: TipoConexion.fromDb(json[DBconfig.fconTipoConexion]),
+        cantidadCeldas: _cantidadValida(json[DBconfig.fconCantidadCeldas]),
         equiposBle: equiposBle,
     );
 
@@ -52,5 +58,10 @@ class ConfigModel {
         for (var n = 1; n <= cantidadPlatos; n++)
           DBconfig.fconPlato(n): puerto(n),
         DBconfig.fconTipoConexion: tipoConexion.name,
+        DBconfig.fconCantidadCeldas: cantidadCeldas,
     };
+
+    /// Ausente o fuera de rango: todas las celdas.
+    static int _cantidadValida(Object? valor) =>
+        valor is int && valor >= minimoCeldas && valor <= cantidadPlatos ? valor : cantidadPlatos;
 }

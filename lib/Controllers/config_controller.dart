@@ -1,4 +1,5 @@
 import 'package:nueve_platos_cestari/BaseDeDatos/helpers/settings/first_data.dart';
+import 'package:nueve_platos_cestari/config/platos.dart' as platos;
 import 'package:nueve_platos_cestari/domain/entities/tipo_conexion.dart';
 import 'package:nueve_platos_cestari/models/config_model.dart';
 import 'package:nueve_platos_cestari/models/equipo_ble_model.dart';
@@ -13,6 +14,12 @@ class ConfigController extends GetxController{
 
   /// Conexion elegida para todos los platos.
   final tipoConexion = TipoConexion.udp.obs;
+
+  /// Cantidad de celdas de la tolva (minimoCeldas..cantidadPlatos).
+  final cantidadCeldas = platos.cantidadPlatos.obs;
+
+  /// Platos que se usan con [cantidadCeldas].
+  List<int> get platosActivos => platos.platosDeCantidad(cantidadCeldas.value);
 
   /// Equipos BLE vinculados.
   final equiposBle = <EquipoBleModel>[].obs;
@@ -39,6 +46,7 @@ class ConfigController extends GetxController{
   setConfig(ConfigModel config){
     setPuertos(config.puertos);
     tipoConexion.value = config.tipoConexion;
+    cantidadCeldas.value = config.cantidadCeldas;
     equiposBle.assignAll(config.equiposBle);
   }
 

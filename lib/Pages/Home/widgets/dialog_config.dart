@@ -269,6 +269,7 @@ class _DialogConfigState extends State<DialogConfig> {
                               _sanitizePort(_platoControllers[n - 1].text, puertoPorDefecto(n)),
                           ],
                           tipoConexion: _tipo,
+                          cantidadCeldas: puertoGetxController.cantidadCeldas.value,
                           equiposBle: _equipos.values.toList(),
                         );
 
