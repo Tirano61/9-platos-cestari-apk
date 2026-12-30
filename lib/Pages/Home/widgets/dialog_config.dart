@@ -38,10 +38,15 @@ class _DialogConfigState extends State<DialogConfig> {
   final puertoGetxController = Get.find<ConfigController>();
 
   // Cambios sin guardar, como los puertos: se aplican con OK.
+  late int _cantidad = puertoGetxController.cantidadCeldas.value;
   late TipoConexion _tipo = puertoGetxController.tipoConexion.value;
   late final Map<int, EquipoBleModel> _equipos = {
     for (final equipo in puertoGetxController.equiposBle) equipo.equipo: equipo,
   };
+
+  /// Platos de la cantidad elegida. Los puertos y equipos de los demas no se
+  /// ven, pero se guardan igual.
+  List<int> get _platos => platosDeCantidad(_cantidad);
 
   @override
   void initState() {
@@ -71,12 +76,15 @@ class _DialogConfigState extends State<DialogConfig> {
         buscar: widget.buscarEquipos ?? ServicioBle.instancia.buscar,
         usados: {
           for (final otro in _equipos.values)
-            if (otro.equipo != equipo) otro.direccion: nombreEquipoBle(otro.equipo),
+            if (otro.equipo != equipo && equiposDe(_platos).contains(otro.equipo))
+              otro.direccion: nombreEquipoBle(otro.equipo),
         },
       ),
     );
     if (elegido == null || !mounted) return;
     setState(() {
+      // Si estaba en un lugar que no se ve, se mueve a este.
+      _equipos.removeWhere((_, otro) => otro.direccion == elegido.direccion);
       _equipos[equipo] = EquipoBleModel(
         equipo: equipo,
         direccion: elegido.direccion,
@@ -90,16 +98,20 @@ class _DialogConfigState extends State<DialogConfig> {
   /// La calibracion va por la conexion guardada, no por la que se esta editando.
   bool get _tipoGuardado => _tipo == puertoGetxController.tipoConexion.value;
 
+  /// Un plato que recien se agrego todavia no esta conectado.
+  bool _calibrable(int plato) =>
+      _tipoGuardado && puertoGetxController.platosActivos.contains(plato);
+
   void _calibrar(int plato) => Navigator.pushNamed(context, 'calibracion', arguments: plato);
 
   List<Widget> _camposPuertos() => [
-    for (var n = 1; n <= cantidadPlatos; n++) ...[
-      if (n > 1) const SizedBox(height: 12),
+    for (final n in _platos) ...[
+      if (n != _platos.first) const SizedBox(height: 12),
       Row(
         children: [
           Expanded(
             child: InputTextConfig(
-              label: 'Puerto Plato $n-${nombrePlato(n)}',
+              label: 'Puerto ${nombrePlato(n)}',
               controller: _platoControllers[n - 1],
             ),
           ),
@@ -109,8 +121,8 @@ class _DialogConfigState extends State<DialogConfig> {
             key: ValueKey('calibrar_$n'),
             icon: const Icon(Icons.tune),
             color: ThemeApp.colorPesoPlatos,
-            tooltip: _tipoGuardado ? 'Calibrar ${nombrePlato(n)}' : _avisoGuardar,
-            onPressed: _tipoGuardado ? () => _calibrar(n) : null,
+            tooltip: _calibrable(n) ? 'Calibrar ${nombrePlato(n)}' : _avisoGuardar,
+            onPressed: _calibrable(n) ? () => _calibrar(n) : null,
           ),
         ],
       ),
@@ -118,8 +130,8 @@ class _DialogConfigState extends State<DialogConfig> {
   ];
 
   List<Widget> _filasEquipos() => [
-    for (var equipo = 1; equipo <= cantidadEquiposBle; equipo++) ...[
-      if (equipo > 1) const Divider(height: 1),
+    for (final equipo in equiposDe(_platos)) ...[
+      if (equipo != equiposDe(_platos).first) const Divider(height: 1),
       _filaEquipo(equipo),
     ],
   ];
@@ -128,7 +140,7 @@ class _DialogConfigState extends State<DialogConfig> {
     final vinculado = _equipos[equipo];
     final lugar = nombreEquipoBle(equipo);
     final platos = platosDelEquipo(equipo);
-    final guardado = _tipoGuardado &&
+    final guardado = platos.every(_calibrable) &&
         vinculado?.direccion == puertoGetxController.vinculadoBle(equipo)?.direccion;
 
     final fila = ListTile(
@@ -187,6 +199,45 @@ class _DialogConfigState extends State<DialogConfig> {
     );
   }
 
+  Widget _ayuda() => Text(
+    _tipo == TipoConexion.udp
+        ? 'Importante: el puerto configurado para cada plato debe coincidir con el puerto configurado en la antena de ese plato.'
+        : 'Vinculá un equipo Bluetooth ${_platos.contains(1) ? 'al enganche y uno ' : ''}a cada juego. El equipo de un juego trae sus dos celdas.',
+    textAlign: TextAlign.center,
+    style: TextStyle(
+      fontSize: SizeScreen.sc().isMinWidth ? 13 : 11,
+    ),
+  );
+
+  Widget _selectorCantidad() {
+    final juegos = platosIzq(_platos).length;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Column(
+        children: [
+          Text(
+            'Cantidad de celdas: ${_platos.contains(1) ? 'enganche y ' : ''}$juegos juegos',
+            style: TextStyle(fontSize: SizeScreen.sc().isMinWidth ? 14 : 12),
+          ),
+          const SizedBox(height: 4),
+          SegmentedButton<int>(
+            segments: [
+              for (var c = minimoCeldas; c <= cantidadPlatos; c++)
+                ButtonSegment(value: c, label: Text('$c')),
+            ],
+            selected: {_cantidad},
+            showSelectedIcon: false,
+            style: const ButtonStyle(
+              visualDensity: VisualDensity.compact,
+              padding: WidgetStatePropertyAll(EdgeInsets.zero),
+            ),
+            onSelectionChanged: (elegida) => setState(() => _cantidad = elegida.single),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
@@ -215,6 +266,8 @@ class _DialogConfigState extends State<DialogConfig> {
                 style: TextStyle(fontSize:  MediaQuery.of(context).size.height > 920 ?  20 : 14),
               ),
             ),
+            _selectorCantidad(),
+            const SizedBox(height: 8),
             SegmentedButton<TipoConexion>(
               segments: const [
                 ButtonSegment(value: TipoConexion.udp, icon: Icon(Icons.wifi), label: Text('WiFi')),
@@ -224,21 +277,6 @@ class _DialogConfigState extends State<DialogConfig> {
               showSelectedIcon: false,
               onSelectionChanged: (elegido) => setState(() => _tipo = elegido.single),
             ),
-            const SizedBox(height: 8),
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: SizeScreen.sc().screenWidth * 0.08,
-              ),
-              child: Text(
-                _tipo == TipoConexion.udp
-                    ? 'Importante: el puerto configurado para cada plato debe coincidir con el puerto configurado en la antena de ese plato.'
-                    : 'Vinculá un equipo Bluetooth al enganche y uno a cada juego. El equipo de un juego trae sus dos celdas.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: SizeScreen.sc().isMinWidth ? 13 : 11,
-                ),
-              ),
-            ),
             const Divider(),
             Expanded(
               flex: 3,
@@ -247,7 +285,11 @@ class _DialogConfigState extends State<DialogConfig> {
                 child: ListView(
                   physics: const ClampingScrollPhysics(),
                   padding: const EdgeInsets.symmetric(vertical: 8),
-                  children: _tipo == TipoConexion.udp ? _camposPuertos() : _filasEquipos(),
+                  children: [
+                    _ayuda(),
+                    const SizedBox(height: 12),
+                    ...(_tipo == TipoConexion.udp ? _camposPuertos() : _filasEquipos()),
+                  ],
                 ),
               ),
             ),
@@ -269,7 +311,7 @@ class _DialogConfigState extends State<DialogConfig> {
                               _sanitizePort(_platoControllers[n - 1].text, puertoPorDefecto(n)),
                           ],
                           tipoConexion: _tipo,
-                          cantidadCeldas: puertoGetxController.cantidadCeldas.value,
+                          cantidadCeldas: _cantidad,
                           equiposBle: _equipos.values.toList(),
                         );
 
