@@ -216,7 +216,7 @@ class _DialogConfigState extends State<DialogConfig> {
       child: Column(
         children: [
           Text(
-            'Cantidad de celdas: ${_platos.contains(1) ? 'enganche y ' : ''}$juegos juegos',
+            'Cantidad de celdas: ${_platos.contains(1) ? 'enganche y ' : ''}$juegos ${juegos == 1 ? 'juego' : 'juegos'}',
             style: TextStyle(fontSize: SizeScreen.sc().isMinWidth ? 14 : 12),
           ),
           const SizedBox(height: 4),

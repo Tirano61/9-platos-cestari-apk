@@ -6,7 +6,7 @@
 const int cantidadPlatos = 9;
 
 /// Cantidad de celdas mas chica que se puede elegir.
-const int minimoCeldas = 4;
+const int minimoCeldas = 3;
 
 /// Platos que se usan con [cantidad] celdas (minimoCeldas..cantidadPlatos). Las
 /// impares llevan una celda sola en la lanza (plato 1); el resto va de a pares.
@@ -44,16 +44,18 @@ class DibujoTolva {
 
   /// El dibujo para [platos] (ver [platosDeCantidad]): cambia con los juegos.
   factory DibujoTolva.para(Iterable<int> platos) => switch (platosIzq(platos).length) {
+        1 => _unJuego,
         2 => _dosJuegos,
         3 => _tresJuegos,
         _ => _cuatroJuegos,
       };
 
-  // El de 4 juegos es el de una tolva de 3 ejes. Los otros van sin ruedas: los
-  // juegos no corresponden a los ejes.
-  static const _dosJuegos = DibujoTolva._('assets/tolva_2_juegos.png', 2084, [1233, 1625]);
+  // Con 1 a 3 juegos, cada juego es un eje. El de 4 es el de una tolva de 3
+  // ejes: ahi los juegos no corresponden a los ejes.
+  static const _unJuego = DibujoTolva._('assets/tolva_1_juego.png', 1692, [1233]);
+  static const _dosJuegos = DibujoTolva._('assets/tolva_2_juegos.png', 2179, [1233, 1720]);
   static const _tresJuegos =
-      DibujoTolva._('assets/tolva_3_juegos.png', 2476, [1233, 1625, 2017]);
+      DibujoTolva._('assets/tolva_3_juegos.png', 2666, [1233, 1720, 2207]);
   static const _cuatroJuegos = DibujoTolva._('assets/tolva.png', 2868, [1233, 1635, 2008, 2409]);
 
   final String imagen;

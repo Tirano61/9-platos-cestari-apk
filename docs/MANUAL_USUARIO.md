@@ -1,6 +1,6 @@
 # Manual de usuario · Platos Tester
 
-**Balanzas Hook** · Ensayo de tolva con 9 balanzas inalámbricas · Versión de la app 1.1.0
+**Balanzas Hook** · Ensayo de tolva con 3 a 9 balanzas inalámbricas · Versión de la app 1.2.0
 
 ---
 
@@ -24,8 +24,11 @@
 
 ## 1. Qué hace la app
 
-La app mide, en una tablet Android, el peso de cada una de las **9 celdas de carga** de una tolva de 3 ejes. Cada
-celda es un **plato** en la app. El peso llega por **WiFi** o por **Bluetooth**, según el equipo de la tolva.
+La app mide, en una tablet Android, el peso de cada una de las **celdas de carga** de una tolva. Se puede usar con **3 a 9
+celdas**, según la tolva. Cada celda es un **plato** en la app. El peso llega por **WiFi** o por **Bluetooth**, según el
+equipo de la tolva.
+
+Con 9 celdas, la disposición es esta:
 
 ```
             [1 ENGANCHE]
@@ -40,6 +43,21 @@ celda es un **plato** en la app. El peso llega por **WiFi** o por **Bluetooth**,
 - **Platos 2 a 9**: cuatro **juegos** de celdas, cada uno con una celda izquierda y una derecha (J1 = platos 2 y 3,
   J2 = 4 y 5, J3 = 6 y 7, J4 = 8 y 9).
 
+Según la cantidad, se usan estas celdas:
+
+| Celdas | Enganche | Juegos |
+|---|---|---|
+| 3 | sí | J1 |
+| 4 | no | J1 y J2 |
+| 5 | sí | J1 y J2 |
+| 6 | no | J1 a J3 |
+| 7 | sí | J1 a J3 |
+| 8 | no | J1 a J4 |
+| 9 | sí | J1 a J4 |
+
+Las cantidades impares llevan una celda sola en el enganche; el resto va de a pares. La app muestra solo las celdas de la
+cantidad elegida.
+
 Con la app se hace un **ensayo**: se identifica la tolva, se carga la capacidad nominal de cada celda, se toma el peso
 en reposo (**estático**) y después se registran **maniobras** (marcha, giro, badén, pendiente, frenada…). En cada
 maniobra la app guarda el peso **máximo** y **mínimo** que vio cada celda y avisa si alguna se acerca a su capacidad o
@@ -51,7 +69,8 @@ la supera. Los ensayos quedan guardados en la tablet y se pueden exportar a Exce
 
 La app se llama **Platos Tester** (así figura el ícono en la tablet). En la barra superior dice *Balanzas Hook*.
 
-Los 9 platos usan el mismo tipo de conexión, que se elige en la configuración (ver el punto 4). De fábrica viene en WiFi.
+En la configuración (ver el punto 4) se eligen la **cantidad de celdas** de la tolva y el tipo de conexión, que es el mismo
+para todos los platos. De fábrica viene con 9 celdas y en WiFi.
 
 **Si los equipos son WiFi**
 
@@ -63,7 +82,8 @@ Los 9 platos usan el mismo tipo de conexión, que se elige en la configuración 
 **Si los equipos son Bluetooth**
 
 1. Encender la tablet y activar el **Bluetooth**.
-2. Encender los equipos. Son **5**: uno para el enganche y uno para cada juego, que trae sus dos celdas.
+2. Encender los equipos: uno para el enganche, si la tolva lo lleva, y uno para cada juego, que trae sus dos celdas. Con
+   9 celdas son **5**.
 3. Abrir la app. La primera vez, Android pide permiso para usar los dispositivos cercanos (en versiones viejas, la
    ubicación): hay que **aceptarlo**.
 4. La primera vez, vincular cada equipo a su lugar (ver el punto 4). Después la app se conecta sola.
@@ -98,10 +118,15 @@ Botones:
 
 ## 4. Configuración de la conexión
 
-Se abre con el engranaje ⚙ de la pantalla de inicio. Arriba se elige **WiFi** o **Bluetooth**, para todos los platos.
+Se abre con el engranaje ⚙ de la pantalla de inicio.
+
+- **Cantidad de celdas**: de 3 a 9. Arriba de los números dice qué incluye, por ejemplo *enganche y 2 juegos*. Abajo quedan solo los
+  platos de esa cantidad.
+- **WiFi** o **Bluetooth**: la conexión de todos los platos.
 
 **OK** guarda los cambios y reconecta los platos. **Cancel** cierra sin guardar. Los puertos y los equipos vinculados se
-conservan los dos: se puede pasar de WiFi a Bluetooth y volver sin cargarlos de nuevo.
+conservan los dos: se puede pasar de WiFi a Bluetooth y volver sin cargarlos de nuevo. Lo mismo pasa con las
+celdas que no se usan: si se vuelve a una cantidad mayor, aparecen con el puerto y el equipo que tenían.
 
 ### 4.1 Por WiFi
 
@@ -120,11 +145,11 @@ conservan los dos: se puede pasar de WiFi a Bluetooth y volver sin cargarlos de 
   <img src="manual/img/02c-buscar-equipo.png" width="300" alt="Elegir equipo Bluetooth">
 </p>
 
-Hay una fila para el enganche y una para cada juego. Para **vincular** un equipo:
+Hay una fila para el enganche, si se usa, y una para cada juego. Para **vincular** un equipo:
 
 1. Encender el equipo y tocar el botón de **buscar** (ícono de Bluetooth) de la fila que corresponda.
-2. En *Elegir equipo Bluetooth*, tocar el equipo. Los que ya están vinculados a otro lugar figuran en gris y no se pueden
-   elegir.
+2. En *Elegir equipo Bluetooth*, tocar el equipo. Los que ya están vinculados a otro lugar de la lista figuran en gris y no
+   se pueden elegir. Uno que estaba en un lugar que no se usa con esta cantidad sí se puede: pasa al lugar nuevo.
 3. Repetir con los demás y tocar **OK**. Hasta tocar OK no se guarda nada.
 
 - El equipo de un juego trae **las dos celdas**: el canal 1 es la izquierda (IZQ) y el canal 2, la derecha (DER).
@@ -207,11 +232,16 @@ Desde la pantalla de inicio, **Iniciar ensayo**.
 1. **Identificación de la tolva** (obligatoria): por ejemplo, el número de serie o de chasis. Si queda vacía, la app
    avisa *"Ingresá la identificación de la tolva."*
 2. **Capacidad nominal de cada celda (kg)**: sobre el dibujo de la tolva (vista desde arriba, con la lanza adelante)
-   hay un campo junto a cada celda. En el ejemplo se cargaron **20000 kg** en las 9. Una celda **vacía no tiene alarma**;
+   hay un campo junto a cada celda. En el ejemplo se cargaron **20000 kg** en las 9. El dibujo y los
+   campos cambian con la cantidad de celdas. Una celda **vacía no tiene alarma**;
    la app avisa cuáles quedaron sin capacidad y deja seguir.
 3. **Umbral de alarma (%)**: porcentaje de la capacidad a partir del cual una celda se marca **AL LÍMITE**. Tiene que
    ser mayor que 0 y hasta 100. Por defecto, 90 %.
 4. **Comenzar ensayo**.
+
+<p align="center"><img src="manual/img/07b-inicio-ensayo-3-celdas.png" width="300" alt="Inicio de ensayo con 3 celdas"></p>
+
+*Inicio de ensayo de una tolva de 3 celdas: el enganche y un juego.*
 
 Las capacidades y el umbral **quedan guardados en la tablet** y aparecen cargados la próxima vez; se pueden cambiar en
 cada ensayo.
@@ -225,9 +255,15 @@ cada ensayo.
 En la barra superior figura la tolva del ensayo. Debajo:
 
 - **Barra de acciones**: *Cero general*, *Tomar estático* y *Registrar maniobra* (ver el punto 8).
-- **Total**: suma de los 9 platos, en kg.
-- **Un recuadro por plato**, ubicado como en la tolva: el enganche arriba y los juegos de a pares, izquierda y derecha.
+- **Total**: suma de los platos que se usan, en kg.
+- **Un recuadro por plato**, ubicado como en la tolva: el enganche arriba (si la tolva lo lleva) y los juegos de a
+  pares, izquierda y derecha.
 - **Recuadro JUEGO N** entre cada par: suma de las dos celdas del juego y su % del total.
+
+Con menos celdas la pantalla es la misma, solo con los platos que se usan. Por ejemplo, con 3 celdas y una maniobra en
+curso:
+
+<p align="center"><img src="manual/img/08b-maniobra-3-celdas.png" width="300" alt="Pesaje con 3 celdas"></p>
 
 ### Recuadro de cada plato
 
@@ -245,7 +281,7 @@ En la barra superior figura la tolva del ensayo. Debajo:
 ### Cero
 
 - **`> 0 <`** debajo de cada plato: pone a cero ese plato. Avisa *"Cero enviado a … Volvé a tomar el estático."*
-- **Cero general**: manda el cero a los 9 platos, uno por uno, y avisa cuáles fallaron, si alguno falla.
+- **Cero general**: manda el cero a todos los platos que se usan, uno por uno, y avisa cuáles fallaron, si alguno falla.
 - **Cualquier cero borra el estático**, porque deja de valer: hay que volver a tomarlo.
 - Durante una maniobra los ceros están deshabilitados.
 
@@ -382,14 +418,14 @@ los ensayos guardados y abre el menú de Android para mandarlo (correo, Drive, W
 
 <p align="center"><img src="manual/img/18-compartir.png" width="320" alt="Compartir ensayos.xlsx"></p>
 
-El archivo tiene una hoja **maniobras** con **una fila por maniobra y por celda**, de los ensayos más viejos a los más
+El archivo tiene una hoja **maniobras** con **una fila por maniobra y por celda usada**, de los ensayos más viejos a los más
 nuevos. Columnas:
 
 | Columna | Contenido |
 |---|---|
 | `ensayo_id`, `tolva`, `fecha` | Identificación del ensayo. |
 | `maniobra`, `hora_inicio`, `hora_fin`, `duracion_s` | Número y horario de la maniobra (duración en segundos). |
-| `plato`, `nombre` | Número de plato (1 a 9) y nombre de la celda. |
+| `plato`, `nombre` | Número de plato (1 a 9) y nombre de la celda. Sin enganche, el primero es el 2 (J1 IZQ). |
 | `capacidad` | Capacidad nominal usada. |
 | `estatico`, `maximo`, `minimo` | Pesos en kg. |
 | `lecturas` | Cantidad de pesos que llegaron del plato durante la maniobra. |
@@ -403,6 +439,7 @@ Si no hay maniobras guardadas, la app avisa *"No hay maniobras guardadas para ex
 
 | Problema | Qué revisar |
 |---|---|
+| **Faltan o sobran platos** en la pantalla | Elegir en la configuración la cantidad de celdas de la tolva (punto 4). |
 | Un plato figura **Desconectado** (WiFi) | Que esté encendido y con batería, que esté conectado al WiFi de la tablet y que su puerto en la configuración coincida con el de su antena. |
 | Un plato figura **Desconectado** (Bluetooth) | Que el equipo esté encendido, cerca y vinculado a ese lugar, y que el Bluetooth de la tablet esté activado. |
 | De un juego Bluetooth anda **solo la celda izquierda** | El equipo no está mandando el peso del canal 2. Revisar que sea de dos canales y la conexión de esa celda. |
