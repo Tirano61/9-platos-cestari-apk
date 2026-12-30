@@ -1,6 +1,6 @@
 # Manual de usuario · Platos Tester
 
-**Balanzas Hook** · Ensayo de tolva con 9 balanzas inalámbricas · Versión de la app 1.0.1
+**Balanzas Hook** · Ensayo de tolva con 9 balanzas inalámbricas · Versión de la app 1.1.0
 
 ---
 
@@ -9,7 +9,7 @@
 1. [Qué hace la app](#1-qué-hace-la-app)
 2. [Antes de empezar](#2-antes-de-empezar)
 3. [Pantalla de inicio](#3-pantalla-de-inicio)
-4. [Configuración de puertos](#4-configuración-de-puertos)
+4. [Configuración de la conexión](#4-configuración-de-la-conexión)
 5. [Calibración de un plato](#5-calibración-de-un-plato)
 6. [Iniciar un ensayo](#6-iniciar-un-ensayo)
 7. [Pantalla de pesaje](#7-pantalla-de-pesaje)
@@ -25,7 +25,7 @@
 ## 1. Qué hace la app
 
 La app mide, en una tablet Android, el peso de cada una de las **9 celdas de carga** de una tolva de 3 ejes. Cada
-celda tiene su propia balanza inalámbrica (un **plato**) que manda el peso por WiFi.
+celda es un **plato** en la app. El peso llega por **WiFi** o por **Bluetooth**, según el equipo de la tolva.
 
 ```
             [1 ENGANCHE]
@@ -49,54 +49,110 @@ la supera. Los ensayos quedan guardados en la tablet y se pueden exportar a Exce
 
 ## 2. Antes de empezar
 
-1. **Encender la tablet** y activar su **punto de acceso WiFi** (hotspot). Los platos se conectan a esa red.
-2. **Encender los platos.** Cada uno manda su peso a un **puerto** propio: de fábrica, el plato 1 usa el 8001, el plato 2
-   el 8002, y así hasta el plato 9 con el 8009.
-3. Abrir la app **Platos Tester** (así figura el ícono en la tablet). En la barra superior dice *Balanzas Hook*.
+La app se llama **Platos Tester** (así figura el ícono en la tablet). En la barra superior dice *Balanzas Hook*.
 
-> La app funciona solo por WiFi. No usa Bluetooth.
+Los 9 platos usan el mismo tipo de conexión, que se elige en la configuración (ver el punto 4). De fábrica viene en WiFi.
+
+**Si los equipos son WiFi**
+
+1. Encender la tablet y activar su **punto de acceso WiFi** (hotspot). Los platos se conectan a esa red.
+2. Encender los platos. Cada uno manda su peso a un **puerto** propio: de fábrica, el plato 1 usa el 8001, el plato 2
+   el 8002, y así hasta el plato 9 con el 8009.
+3. Abrir la app.
+
+**Si los equipos son Bluetooth**
+
+1. Encender la tablet y activar el **Bluetooth**.
+2. Encender los equipos. Son **5**: uno para el enganche y uno para cada juego, que trae sus dos celdas.
+3. Abrir la app. La primera vez, Android pide permiso para usar los dispositivos cercanos (en versiones viejas, la
+   ubicación): hay que **aceptarlo**.
+4. La primera vez, vincular cada equipo a su lugar (ver el punto 4). Después la app se conecta sola.
 
 ---
 
 ## 3. Pantalla de inicio
 
-<p align="center"><img src="manual/img/01-inicio.png" width="320" alt="Pantalla de inicio"></p>
+<p align="center">
+  <img src="manual/img/01-inicio.png" width="300" alt="Pantalla de inicio por WiFi">
+  &nbsp;
+  <img src="manual/img/01b-inicio-bluetooth.png" width="300" alt="Pantalla de inicio por Bluetooth">
+</p>
 
-La tarjeta **Platos y Puertos Configurados** muestra cada plato con su puerto y su estado:
+La tarjeta muestra cada plato con su estado. Por WiFi (izquierda) figura el **puerto** de cada plato; por Bluetooth
+(derecha), el **equipo** vinculado o *Sin vincular*.
 
 - **Conectado** (verde): el plato está mandando datos.
-- **Desconectado** (rojo): no llegó ningún dato en los últimos 5 segundos. La app sigue escuchando y lo muestra
+- **Desconectado** (rojo): no llegó ningún dato en los últimos 5 segundos. La app sigue intentando y lo muestra
   conectado apenas vuelve a transmitir.
 
 Botones:
 
 | Botón | Qué hace |
 |---|---|
-| ⚙ (arriba a la derecha) | Abre la configuración de puertos y la calibración de cada plato. |
+| ⚙ (arriba a la derecha) | Abre la configuración de la conexión y la calibración de cada plato. |
 | **Iniciar ensayo** | Pasa a la pantalla de inicio de ensayo. |
 | 🔍 (abajo a la izquierda) | Abre el historial de ensayos. |
 | Compartir (abajo a la derecha) | Genera el archivo Excel con todos los ensayos y lo comparte. |
 
 ---
 
-## 4. Configuración de puertos
+## 4. Configuración de la conexión
 
-Se abre con el engranaje ⚙ de la pantalla de inicio.
+Se abre con el engranaje ⚙ de la pantalla de inicio. Arriba se elige **WiFi** o **Bluetooth**, para todos los platos.
+
+**OK** guarda los cambios y reconecta los platos. **Cancel** cierra sin guardar. Los puertos y los equipos vinculados se
+conservan los dos: se puede pasar de WiFi a Bluetooth y volver sin cargarlos de nuevo.
+
+### 4.1 Por WiFi
 
 <p align="center"><img src="manual/img/02-configuracion.png" width="320" alt="Configuración de conexión"></p>
 
 - Hay un campo por plato con su puerto. **El puerto de cada plato tiene que coincidir con el que tiene configurado la
   antena de ese plato.**
-- **OK** guarda los puertos y reconecta los 9 platos. **Cancel** cierra sin guardar.
 - El botón que está a la derecha de cada puerto abre la **calibración** de ese plato (ver el punto 5). Al volver de la
   calibración, la configuración sigue abierta con los cambios que se hayan hecho.
+
+### 4.2 Por Bluetooth
+
+<p align="center">
+  <img src="manual/img/02b-configuracion-bluetooth.png" width="300" alt="Configuración por Bluetooth">
+  &nbsp;
+  <img src="manual/img/02c-buscar-equipo.png" width="300" alt="Elegir equipo Bluetooth">
+</p>
+
+Hay una fila para el enganche y una para cada juego. Para **vincular** un equipo:
+
+1. Encender el equipo y tocar el botón de **buscar** (ícono de Bluetooth) de la fila que corresponda.
+2. En *Elegir equipo Bluetooth*, tocar el equipo. Los que ya están vinculados a otro lugar figuran en gris y no se pueden
+   elegir.
+3. Repetir con los demás y tocar **OK**. Hasta tocar OK no se guarda nada.
+
+- El equipo de un juego trae **las dos celdas**: el canal 1 es la izquierda (IZQ) y el canal 2, la derecha (DER).
+- El botón del **eslabón cortado** desvincula el equipo.
+- Los botones **Calibración …** abren la calibración de cada celda (ver el punto 5).
+
+> Para calibrar, la conexión tiene que estar guardada. Si se cambió algo, la app avisa *"Guardá con OK para poder
+> calibrar"*.
 
 ---
 
 ## 5. Calibración de un plato
 
-Permite leer y cambiar los parámetros del indicador de un plato a través del WiFi. Se abre con el botón de calibrar que
-está al lado de cada puerto en la configuración.
+Permite leer y cambiar los parámetros de un plato. Se abre desde la configuración, con el botón de calibrar de cada
+plato, que tiene que estar **conectado**.
+
+> ⚠ Cambiar la calibración modifica cómo pesa el plato. Hacerlo solo si se sabe qué valores corresponden, y anotar antes
+> los que tenía.
+
+En los dos casos:
+
+- Al abrir, la app **lee** la calibración del plato y la muestra.
+- Los valores enteros aceptan solo dígitos; los decimales aceptan coma o punto. Si un campo es inválido se marca en
+  rojo y no se envía nada.
+- **Enviar calibración** pide confirmación, guarda los valores en el plato, avisa si salió bien y vuelve a leer.
+- **Leer de nuevo** descarta lo editado y vuelve a pedir los valores al plato.
+
+### 5.1 Por WiFi
 
 <p align="center">
   <img src="manual/img/03-calibracion.png" width="300" alt="Calibración leída">
@@ -105,21 +161,36 @@ está al lado de cada puerto en la configuración.
 </p>
 
 - Arriba se ven la **IP** del plato y el **tipo de firmware** (clásico o ESP32). La app lo detecta sola.
-- Al abrir, la app **lee** la calibración del plato y la muestra en el formulario: total de celdas, sensibilidad,
-  división, conversiones, recortes, ventana móvil, kg filtro, corrección, tiempo estable y kg reset hold. La
-  **capacidad máxima** se muestra pero no se puede cambiar.
-- Los valores enteros aceptan solo dígitos; los decimales aceptan coma o punto. Si un campo es inválido se marca en
-  rojo y no se envía nada.
-- **Enviar calibración** pide confirmación: *"Se va a guardar la calibración en … El indicador se va a reiniciar."*
-  Al confirmar, la app guarda los valores en el plato, lo reinicia, avisa si salió bien y vuelve a leer.
-- **Leer de nuevo** descarta lo editado y vuelve a pedir los valores al plato.
+- Se pueden cambiar total de celdas, sensibilidad, división, conversiones, recortes, ventana móvil, kg filtro,
+  corrección, tiempo estable y kg reset hold. La **capacidad máxima** se muestra pero no se puede cambiar.
+- Al enviar, el indicador **se reinicia**: el plato se desconecta unos segundos.
 
 <p align="center"><img src="manual/img/05-calibracion-sin-ip.png" width="300" alt="Plato sin IP"></p>
 
 Si el plato **todavía no mandó datos**, la app no conoce su IP y muestra *"El plato todavía no mandó datos: no se conoce
 su IP."* Encender el plato, esperar a que figure *Conectado* y tocar **Reintentar**.
 
-> ⚠ Cambiar la calibración modifica cómo pesa el plato. Hacerlo solo si se sabe qué valores corresponden.
+### 5.2 Por Bluetooth
+
+<p align="center"><img src="manual/img/04b-calibracion-bluetooth.png" width="300" alt="Calibración por Bluetooth"></p>
+
+- Cada celda tiene **su propia calibración**: cambiar la de J1 DER no toca la de J1 IZQ, aunque usen el mismo equipo.
+- El equipo **no se reinicia** al guardar.
+- Después de enviar, la app vuelve a leer y compara. *"Calibración guardada en …"* quiere decir que el equipo tiene los
+  valores enviados.
+- Se pueden cambiar los 9 campos, dentro de estos límites:
+
+| Campo | Desde | Hasta |
+|---|---|---|
+| Capacidad máxima | 1 | 999999 |
+| Total de celdas | 1 | 999999 |
+| Sensibilidad | 500 | 5000 |
+| División | 0,01 | 999,9 |
+| Ventana móvil | 1 | 30 |
+| Kg filtro | 1 | la capacidad máxima |
+| Conversiones | 1 | 80 |
+| Recortes | 1 | 40 |
+| Tiempo estable | 100 | 5000 |
 
 ---
 
@@ -162,10 +233,10 @@ En la barra superior figura la tolva del ensayo. Debajo:
 
 | Elemento | Significado |
 |---|---|
-| Título (J1 IZQ, …) y ícono de WiFi | Nombre de la celda y estado de conexión (rojo = desconectado). |
+| Título (J1 IZQ, …) e ícono de WiFi o Bluetooth | Nombre de la celda y estado de conexión (rojo = desconectado). |
 | Número grande | Peso actual en kg. |
 | % debajo del peso | Porcentaje del total que soporta esa celda. |
-| Batería | Carga de la batería del plato. |
+| Batería | Carga de la batería del plato. Por Bluetooth, las dos celdas de un juego muestran la del mismo equipo. |
 | ▼ mín (izquierda) / ▲ máx (derecha) | Mínimo y máximo de la maniobra en curso o de la última; `-` si todavía no hubo maniobras. |
 | Línea de color al pie | Estabilidad del peso: **verde** estable, **rojo** en movimiento. |
 | **E: …** (debajo del botón) | Peso estático tomado para esa celda. |
@@ -332,11 +403,16 @@ Si no hay maniobras guardadas, la app avisa *"No hay maniobras guardadas para ex
 
 | Problema | Qué revisar |
 |---|---|
-| Un plato figura **Desconectado** | Que esté encendido y con batería, que esté conectado al WiFi de la tablet y que su puerto en la configuración coincida con el de su antena. |
+| Un plato figura **Desconectado** (WiFi) | Que esté encendido y con batería, que esté conectado al WiFi de la tablet y que su puerto en la configuración coincida con el de su antena. |
+| Un plato figura **Desconectado** (Bluetooth) | Que el equipo esté encendido, cerca y vinculado a ese lugar, y que el Bluetooth de la tablet esté activado. |
+| De un juego Bluetooth anda **solo la celda izquierda** | El equipo no está mandando el peso del canal 2. Revisar que sea de dos canales y la conexión de esa celda. |
+| Al buscar **no aparece el equipo** | Encenderlo, acercarlo y tocar **Buscar de nuevo**. Si está conectado a otra tablet o teléfono, desconectarlo ahí. |
+| Dice que **faltan los permisos de Bluetooth** o que están bloqueados | Aceptarlos cuando Android los pide. Si ya no los pide, habilitarlos en los ajustes de Android, en los permisos de Platos Tester. |
 | La calibración dice que **no se conoce la IP** | El plato todavía no mandó datos. Esperar a que figure *Conectado* y tocar **Reintentar**. |
 | **No se pudo leer la calibración** | Que el plato siga conectado; tocar **Leer de nuevo**. |
-| **No se pudo enviar cero a …** | El plato no respondió (apagado, fuera de alcance o sin IP conocida). Revisar la conexión y repetir. |
+| **El equipo no guardó los valores enviados** o **no se pudo comprobar** | Tocar **Leer de nuevo**, revisar qué valores quedaron y volver a enviar si hace falta. |
+| **No se pudo enviar cero a …** | El plato no respondió (apagado, fuera de alcance o sin datos recientes). Revisar la conexión y repetir. |
 | **Registrar maniobra** está gris | Falta tomar el estático (o se borró por un cero). |
 | **Tomar estático** avisa platos desconectados | Revisar esos platos; si igual se toma, su estático queda en el último peso recibido. |
-| Los máximos parecen bajos | La app solo ve los pesos que llegan por WiFi. Comparar `lecturas` con la duración en el Excel: pocas lecturas por segundo pueden perder picos cortos. |
+| Los máximos parecen bajos | La app solo ve los pesos que le llegan. Comparar `lecturas` con la duración en el Excel: pocas lecturas por segundo pueden perder picos cortos. |
 | Se borró el estático | Cualquier cero lo borra. Volver a tomarlo con la tolva quieta. |

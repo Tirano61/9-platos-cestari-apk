@@ -17,14 +17,14 @@ App Flutter (Android es el único target real) para pesar una tolva de 3 ejes de
 
 - Plato 1: enganche. Platos 2..9: 4 **juegos** de celdas izq/der (J1 = 2/3 … J4 = 8/9). Los juegos no corresponden a ejes.
 - Cálculos: peso y % de cada plato, subtotal y % de cada juego, lado izq (2+4+6+8) y lado der (3+5+7+9) con su % (`CalculosController`; la pantalla de pesaje ya no los muestra), y total. El enganche no suma a ningún lado.
-- Conexión por **WiFi UDP** (por defecto) o Bluetooth LE, a elegir en la configuración para todos los platos. Por WiFi cada plato emite datagramas a su puerto (8001..8009 por defecto). El cero se manda por TCP a la IP del plato. No hay reset hold. La conexión por BLE está en desarrollo ([docs/plan_ble.md](docs/plan_ble.md)); ya se vinculan los equipos y se recibe el peso, se manda el cero y se lee y envía la calibración; falta el manual.
+- Conexión por **WiFi UDP** (por defecto) o Bluetooth LE, a elegir en la configuración para todos los platos. Por WiFi cada plato emite datagramas a su puerto (8001..8009 por defecto). El cero se manda por TCP a la IP del plato. No hay reset hold. Por BLE hay un equipo por juego (dos celdas) y uno para el enganche: peso, cero y calibración ([docs/plan_ble.md](docs/plan_ble.md)).
 
 Identidad:
 
 - package Dart `nueve_platos_cestari`;
 - `applicationId` / namespace `com.dramirez.nueveplatoscestari` (se instala junto a la app vieja "Platos" sin pisarla);
 - label Android (`android:label` del AndroidManifest): "Platos Tester"; el manual de usuario usa ese nombre;
-- versión en `pubspec.yaml`: `1.0.1+1`.
+- versión en `pubspec.yaml`: `1.1.0+2`.
 
 La app no va al Play Store. Nació como copia de "Cuatro Platos" y se reformó en 10 PRs ([docs/plan_9_platos.md](docs/plan_9_platos.md), todos hechos).
 
@@ -57,7 +57,7 @@ fvm dart run flutter_launcher_icons         # regenerar icono (assets/icon.png)
 
 Para probar la conexión real hacen falta las balanzas físicas: UDP no se puede simular desde el emulador sin las antenas.
 
-Estado de `flutter analyze` al 06/10/2026: 0 errores, 0 warnings, 2 `info` preexistentes (`file_names` en `homePage.dart` y `SizeScreen.dart`). No introducir nuevos; no hace falta corregir estos salvo que se pida. `flutter test`: 127 tests en verde.
+Estado de `flutter analyze` al 06/10/2026: 0 errores, 0 warnings, 2 `info` preexistentes (`file_names` en `homePage.dart` y `SizeScreen.dart`). No introducir nuevos; no hace falta corregir estos salvo que se pida. `flutter test`: 194 tests en verde (30/12/2026).
 
 ## Mapa del código (`lib/`)
 
@@ -368,7 +368,7 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
 ## Documentación de referencia
 
 - `README.md`: descripción e historial.
-- `docs/MANUAL_USUARIO.md` (y `docs/MANUAL_USUARIO.pdf`): manual del operador con capturas reales de la tablet en
+- `docs/MANUAL_USUARIO.md` (y `docs/Platos Tester.pdf`): manual del operador con capturas reales de la tablet en
   `docs/manual/img/`. Si cambia la UI, actualizar el texto y la captura; el PDF se regenera desde el Markdown
   (markdown-it + Edge headless `--print-to-pdf`).
 - `docs/plan_9_platos.md`: plan de la reforma de 4 a 9 platos (PRs 1..10) y checklist de verificación con las balanzas.
@@ -379,5 +379,5 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
   pantalla de calibración y botón en la configuración). Se implementa de a un paso por PR.
 - `docs/protocolo_ble.md`: protocolo BLE (UUID, JSON de peso, comandos AT), lo definido para los equipos de dos canales y
   la lista de lo que falta definir con el equipo de firmware.
-- `docs/plan_ble.md`: plan **en curso** de la conexión por BLE. Se implementa de a un paso por PR; leer el paso pedido
+- `docs/plan_ble.md`: plan de la conexión por BLE (pasos 1 a 8 hechos) y lo que falta probar antes de pasar a `main`. Se implementa de a un paso por PR; leer el paso pedido
   antes de empezar.
