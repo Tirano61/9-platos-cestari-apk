@@ -136,7 +136,7 @@ class Exportar{
       await Share.shareXFiles(
         [XFile(file.path)],
         text: 'Compartir ensayos',
-        subject: 'Balanzas Hook, ensayo 9 platos',
+        subject: 'Balanzas Hook, ensayo de tolva',
       );
     } catch (e) {
       scaffold.showSnackBar(

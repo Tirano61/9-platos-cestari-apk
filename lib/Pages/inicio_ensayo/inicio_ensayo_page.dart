@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
+import 'package:nueve_platos_cestari/Controllers/config_controller.dart';
 import 'package:nueve_platos_cestari/Controllers/ensayo_controller.dart';
 import 'package:nueve_platos_cestari/Pages/inicio_ensayo/widgets/tolva_capacidades.dart';
 import 'package:nueve_platos_cestari/Theme/theme.dart';
@@ -22,6 +23,10 @@ class InicioEnsayoPage extends StatefulWidget {
 
 class _InicioEnsayoPageState extends State<InicioEnsayoPage> {
   final _tolva = TextEditingController();
+  final _platos = Get.find<ConfigController>().platosActivos;
+
+  // Uno por plato posible: los que no se usan no se ven, y se vuelve a guardar
+  // la capacidad que tenian.
   final _capacidades = [
     for (var n = 1; n <= cantidadPlatos; n++) TextEditingController(),
   ];
@@ -74,7 +79,7 @@ class _InicioEnsayoPageState extends State<InicioEnsayoPage> {
 
     final capacidades = [for (final c in _capacidades) _normalizar(c.text)];
     final invalidas = [
-      for (var n = 1; n <= cantidadPlatos; n++)
+      for (final n in _platos)
         if (capacidades[n - 1].isNotEmpty &&
             (double.tryParse(capacidades[n - 1]) ?? -1) < 0)
           n,
@@ -93,13 +98,14 @@ class _InicioEnsayoPageState extends State<InicioEnsayoPage> {
 
     // Una celda sin capacidad no tiene alarma: se avisa pero se deja seguir.
     final vacias = [
-      for (var n = 1; n <= cantidadPlatos; n++)
+      for (final n in _platos)
         if (capacidades[n - 1].isEmpty) n,
     ];
     if (vacias.isNotEmpty && !await _confirmarSinCapacidad(vacias)) return;
 
     await PreferenciasEnsayo.guardar(capacidades: capacidades, umbral: umbral);
     Get.find<EnsayoController>().iniciarEnsayo(
+      celdas: _platos,
       tolva: tolva,
       capacidades: capacidades,
       umbral: umbral,
@@ -193,7 +199,7 @@ class _InicioEnsayoPageState extends State<InicioEnsayoPage> {
             style: TextStyle(fontSize: tablet ? 13 : 11, color: Colors.black54),
           ),
           const SizedBox(height: 8),
-          TolvaCapacidades(capacidades: _capacidades),
+          TolvaCapacidades(platos: _platos, capacidades: _capacidades),
           const SizedBox(height: 20),
           SizedBox(
             width: tablet ? 260 : width * 0.6,

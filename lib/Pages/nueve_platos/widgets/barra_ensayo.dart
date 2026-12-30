@@ -32,19 +32,20 @@ class _BarraEnsayoState extends State<BarraEnsayo> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _enviandoCero = true);
 
-    final fallidos = await ComandosPlato.enviarCeroGeneral();
+    final celdas = ensayo.celdas.toList();
+    final fallidos = await ComandosPlato.enviarCeroGeneral(celdas);
 
     if (mounted) setState(() => _enviandoCero = false);
 
     // Si al menos un plato hizo cero, el estatico deja de valer.
-    final borrado = fallidos.length < cantidadPlatos && ensayo.borrarEstatico();
+    final borrado = fallidos.length < celdas.length && ensayo.borrarEstatico();
     final aviso = borrado ? ' Volvé a tomar el estático.' : '';
 
     messenger.showSnackBar(
       SnackBar(
         content: Text(
           fallidos.isEmpty
-              ? 'Cero enviado a los $cantidadPlatos platos.$aviso'
+              ? 'Cero enviado a los ${celdas.length} platos.$aviso'
               : 'No se pudo enviar cero a: ${fallidos.map(nombrePlato).join(', ')}.$aviso',
         ),
         backgroundColor: fallidos.isEmpty ? ThemePlatos.positiveColor : ThemePlatos.errorColor,
@@ -57,7 +58,7 @@ class _BarraEnsayoState extends State<BarraEnsayo> {
     final messenger = ScaffoldMessenger.of(context);
 
     final desconectados = [
-      for (var n = 1; n <= cantidadPlatos; n++)
+      for (final n in ensayo.celdas)
         if (!Get.find<PesoController>(tag: 'plato$n').pesoModel.conexion) n,
     ];
     if (desconectados.isNotEmpty && !await _confirmarDesconectados(desconectados)) return;

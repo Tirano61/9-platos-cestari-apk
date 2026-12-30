@@ -20,8 +20,8 @@ enum EstadoEnsayo { sinEstatico, listo, registrando }
 /// Estado del ensayo de tolva en curso: lo cargado en la pantalla de inicio
 /// el estatico de referencia y la maniobra en curso.
 class EnsayoController extends GetxController {
-  /// [leerPesos] devuelve el peso actual de los 9 platos (indice 0 = plato 1)
-  /// y [platos] los 9 PesoController que registran la maniobra. Por defecto
+  /// [leerPesos] devuelve el peso actual de cada plato (indice 0 = plato 1)
+  /// y [platos] sus PesoController, siempre los cantidadPlatos. Por defecto
   /// salen de Get; los tests pasan los suyos. [pantallaEncendida] mantiene
   /// la pantalla prendida (true) o la deja apagarse (false) durante la
   /// maniobra; por defecto usa wakelock_plus. [ensayos] guarda el ensayo y
@@ -53,11 +53,15 @@ class EnsayoController extends GetxController {
   /// Identificacion de la tolva ensayada.
   final tolva = ''.obs;
 
+  /// Platos que se usan en este ensayo (ver platosDeCantidad). Las listas de
+  /// abajo tienen siempre un lugar por plato; el de los que no se usan no cuenta.
+  final celdas = platosDeCantidad(cantidadPlatos).obs;
+
   /// Capacidad nominal de cada celda en kg (indice 0 = plato 1).
   /// `''` = sin capacidad, esa celda no tiene alarma.
   final capacidades = List.generate(cantidadPlatos, (_) => '').obs;
 
-  /// Umbral de alarma en %, comun a los 9 platos.
+  /// Umbral de alarma en %, comun a todos los platos.
   final umbral = PreferenciasEnsayo.umbralPorDefecto.obs;
 
   /// Peso estatico de referencia de cada plato, con 2 decimales
@@ -90,6 +94,7 @@ class EnsayoController extends GetxController {
       );
 
   void iniciarEnsayo({
+    required List<int> celdas,
     required String tolva,
     required List<String> capacidades,
     required String umbral,
@@ -99,19 +104,21 @@ class EnsayoController extends GetxController {
     _ensayoId = null;
     numeroManiobra.value = 0;
     this.tolva.value = tolva;
+    this.celdas.assignAll(celdas);
     this.capacidades.assignAll(capacidades);
     this.umbral.value = umbral;
     // El estatico de un ensayo anterior no vale para esta tolva.
     borrarEstatico();
   }
 
-  /// Toma el peso actual de los 9 platos como referencia estatica.
-  /// Un peso invalido cuenta como 0.
+  /// Toma el peso actual de los platos en uso como referencia estatica.
+  /// Un peso invalido cuenta como 0; los que no se usan quedan en `''`.
   void tomarEstatico() {
     final pesos = _leerPesos();
     assert(pesos.length == cantidadPlatos);
     estaticos.assignAll([
-      for (final peso in pesos) (double.tryParse(peso) ?? 0).toStringAsFixed(2),
+      for (var n = 1; n <= cantidadPlatos; n++)
+        celdas.contains(n) ? (double.tryParse(pesos[n - 1]) ?? 0).toStringAsFixed(2) : '',
     ]);
     estado.value = EstadoEnsayo.listo;
   }
@@ -125,12 +132,13 @@ class EnsayoController extends GetxController {
     return habia;
   }
 
-  /// Empieza una maniobra: los 9 platos registran maximo y minimo.
+  /// Empieza una maniobra: los platos en uso registran maximo y minimo.
   /// Solo con el estatico tomado (estado `listo`).
   void iniciarManiobra() {
     if (estado.value != EstadoEnsayo.listo) return;
-    for (final plato in _platos()) {
-      plato.iniciarRegistro();
+    final platos = _platos();
+    for (final n in celdas) {
+      platos[n - 1].iniciarRegistro();
     }
     numeroManiobra.value++;
     inicioManiobra.value = DateTime.now();
@@ -150,7 +158,7 @@ class EnsayoController extends GetxController {
 
     final platos = _platos();
     final resultado = <ManiobraPlato>[];
-    for (var n = 1; n <= cantidadPlatos; n++) {
+    for (final n in celdas) {
       final registro = platos[n - 1].detenerRegistro();
       resultado.add(ManiobraPlato(
         plato: n,

@@ -18,6 +18,9 @@ List<int> platosDeCantidad(int cantidad) => [
       for (var n = 2; n <= cantidad ~/ 2 * 2 + 1; n++) n,
     ];
 
+/// Plato izq de cada juego de [platos]; el der es el siguiente.
+Iterable<int> platosIzq(Iterable<int> platos) => platos.where((n) => n.isEven);
+
 /// Nombre de cada plato: el indice 0 es el plato 1.
 const List<String> nombresPlatos = [
   'ENGANCHE',
