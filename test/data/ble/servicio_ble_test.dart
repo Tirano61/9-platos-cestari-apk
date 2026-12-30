@@ -190,6 +190,22 @@ void main() {
     });
   });
 
+  test('enviarCalibracion: cada canal con su comando, y solo si manda peso', () async {
+    await iniciarTodos([1, 2, 3]);
+    final [enganche, juego] = enlace.conexiones;
+    enganche.mandar('{"peso":1}');
+    juego.mandar('{"peso":10,"peso2":20}');
+    const valores = '4000,6000,2000,0.01,6,200.00,10,2,1000';
+    Future<bool> enviar(int equipo, int canal) =>
+        servicio.enviarCalibracion(equipo: equipo, canal: canal, valores: valores);
+
+    expect(await enviar(2, 2), true);
+    expect(await enviar(2, 1), true);
+    expect(juego.comandos, ['AT+CELDACFG2=$valores\r\n', 'AT+CELDACFG=$valores\r\n']);
+    expect(await enviar(1, 2), false); // equipo de un canal
+    expect(enganche.comandos, isEmpty);
+  });
+
   group('pedirCalibracion', () {
     test('Cada canal con su comando y su respuesta, aunque llegue partida', () async {
       await iniciarTodos([2, 3]);

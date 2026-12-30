@@ -79,9 +79,9 @@ FuentePeso (interfaz) ──┬── FuenteUdp  (código UDP actual, movido)
 - Lectura con `AT+CELDACFG?` / `AT+CELDACFG2?`. `CalibracionPage` muestra la calibración de cada celda, solo lectura.
 - BLE trae 9 campos: no tiene "Corrección" ni "Kg reset hold", y suma la capacidad máxima. El formulario muestra los que correspondan.
 
-### 7b. `calibracionBle` (bloqueado por firmware)
-- Envío de la calibración: los campos pasan a ser editables también por BLE.
-- No se empieza hasta tener las respuestas 1 a 3.
+### 7b. `enviarCalibracionBle`
+- Envío con la misma trama de la respuesta. Los 9 campos son editables por BLE, con los rangos del protocolo.
+- Después de enviar, la app relee la calibración y la compara: no depende de que el equipo confirme.
 
 ### 8. `manualBle`: cierre
 - Manual de usuario con las capturas nuevas, versión de la app, y prueba completa antes del PR a `main`.
@@ -92,8 +92,8 @@ Va en un plan propio. Antes hay que definir qué celdas existen en cada cantidad
 
 ## Preguntas para el equipo de firmware
 
-La lista está en [protocolo_ble.md](protocolo_ble.md#falta-definir-con-firmware). Las respuestas 1 a 3 bloquean solo el paso 7b;
-el resto se ajusta al responder. La estabilidad de la celda DER sale de `estBalanza2`, observado en un equipo real.
+La lista está en [protocolo_ble.md](protocolo_ble.md#falta-definir-con-firmware). Ninguna bloquea un paso: se ajusta
+al responder. La estabilidad de la celda DER sale de `estBalanza2`, observado en un equipo real.
 
 ## Riesgos
 
