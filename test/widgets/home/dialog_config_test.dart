@@ -120,6 +120,11 @@ void main() {
     expect(find.text('Puerto ENGANCHE'), findsNothing);
     expect(find.text('Puerto J3 IZQ'), findsNothing);
 
+    await tester.tap(cantidad(3));
+    await tester.pumpAndSettle();
+    expect(find.text('Cantidad de celdas: enganche y 1 juego'), findsOneWidget);
+    expect(find.byType(TextField), findsNWidgets(3));
+
     await tester.tap(cantidad(9));
     await tester.pumpAndSettle();
     expect(find.text('Cantidad de celdas: enganche y 4 juegos'), findsOneWidget);

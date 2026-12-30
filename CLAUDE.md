@@ -68,11 +68,12 @@ lib/main.dart                      Bootstrap: Get.put(ConfigController), un Peso
                                    (tag 'plato1'..'plato9'), carga la config de la DB (o inserta los
                                    puertos por defecto), conecta los de la cantidad elegida (HelpersConfig.conectarPlatos), rutas.
 lib/config/
-  platos.dart                      cantidadPlatos = 9 (el maximo), minimoCeldas = 4, platosDeCantidad(c)
+  platos.dart                      cantidadPlatos = 9 (el maximo), minimoCeldas = 3, platosDeCantidad(c)
                                    (impares: la lanza, plato 1, mas pares; pares: sin plato 1; cada plato
                                    conserva su numero) y nombrePlato(n): 'ENGANCHE', 'J1 IZQ' .. 'J4 DER'.
                                    Dibujo de la tolva: DibujoTolva.para(platos) segun los juegos (tolva.png con
-                                   4; tolva_2_juegos.png y tolva_3_juegos.png, sin ruedas): imagen, proporcion y
+                                   4; tolva_1_juego.png, de un eje; tolva_2_juegos.png y
+                                   tolva_3_juegos.png, sin ruedas): imagen, proporcion y
                                    posicion(n) (fracciones x/y del campo de cada celda). esLadoDerecho(n).
                                    BLE: equipoBle(n) y canalBle(n) (que equipo y canal traen al plato) y
                                    equiposDe(platos), platosDelEquipo(e) y nombreEquipoBle(e) ('Enganche',
@@ -197,7 +198,7 @@ lib/Pages/
   Home/homePage.dart               Card con el puerto (o el equipo BLE) y el estado de conexion de cada plato (fila del
                                    enganche, si se usa, + una fila izq/der por juego), boton "Iniciar ensayo" (ruta 'inicioEnsayo'),
                                    engranaje -> DialogConfig, barra inferior (ver ensayos / compartir XLSX).
-  Home/widgets/dialog_config.dart  Selector de cantidad de celdas (4 a 9; se aplica con OK y conserva puertos y
+  Home/widgets/dialog_config.dart  Selector de cantidad de celdas (3 a 9; se aplica con OK y conserva puertos y
                                    equipos de las que no se ven) y selector WiFi / Bluetooth. En WiFi, un
                                    InputTextConfig por plato en uso (con scroll), cada uno con un
                                    IconButton de calibrar al lado (Icons.tune, key 'calibrar_N') que abre
@@ -307,7 +308,7 @@ platos y el `UPDATE` de la configuración fallaba con "no such column: plato5". 
 
 | Tabla | Contenido |
 |---|---|
-| `tconfig` | Una sola fila (`id = 1`): `plato1..plato9` con los puertos (por defecto 8001..8009), `tipo_conexion` (`udp` o `ble`) y `cantidad_celdas` (4 a 9). |
+| `tconfig` | Una sola fila (`id = 1`): `plato1..plato9` con los puertos (por defecto 8001..8009), `tipo_conexion` (`udp` o `ble`) y `cantidad_celdas` (3 a 9). |
 | `tequipos_ble` | Una fila por equipo BLE vinculado: `equipo` (PK), `direccion` (MAC, única), `nombre`. Se reemplaza entera al guardar la configuración, en la misma transacción. |
 | `tensayos` | `id`, `tolva`, `fecha` (dd/MM/yyyy, la de la primera maniobra), `created_at` (ISO 8601). |
 | `tmaniobras` | `id`, `ensayo_id` (FK a `tensayos` `ON DELETE CASCADE`, con índice), `numero`, `hora_inicio` / `hora_fin` (HH:mm:ss), `duracion_ms`, `umbral` (copiado del ensayo). |
@@ -331,7 +332,7 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
 
 - `test/controllers/calculos_9platos_test.dart`: total, subtotal de juego, porcentajes de plato, juego y lado, total cero y pesos inválidos.
 - `test/BaseDeDatos/settings/db_config_test.dart`: SQL de `DBconfig.completarColumnas` (tabla de 4 platos y tabla completa) y de `tipo_conexion`.
-- `test/widgets/nueve_platos/cantidad_celdas_test.dart`: `NuevePlatosPage` con 4 a 9 celdas (platos, juegos y total) e `InicioEnsayoPage` con 4 (conserva las capacidades ocultas).
+- `test/widgets/nueve_platos/cantidad_celdas_test.dart`: `NuevePlatosPage` con 3 a 9 celdas (platos, juegos y total) e `InicioEnsayoPage` con 4 (conserva las capacidades ocultas).
 - `test/config/platos_cantidad_test.dart`: platos que se usan con cada cantidad de celdas.
 - `test/config/platos_ble_test.dart`: equipo y canal BLE de cada plato.
 - `test/data/ble/ble_scale_parser_test.dart`: `BleScaleParser` (uno y dos canales, pesos nulos o no numéricos, `estBalanza`, tramas que no son JSON de peso).

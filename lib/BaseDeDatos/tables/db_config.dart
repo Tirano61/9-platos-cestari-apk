@@ -18,7 +18,7 @@ class DBconfig{
   static final String _defTipoConexion =
       "$fconTipoConexion text NOT NULL DEFAULT '${TipoConexion.udp.name}'";
 
-  /// Columna con la cantidad de celdas elegida (4..9).
+  /// Columna con la cantidad de celdas elegida (3..9).
   static const String fconCantidadCeldas = 'cantidad_celdas';
 
   static const String _defCantidadCeldas =

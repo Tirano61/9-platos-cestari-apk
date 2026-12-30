@@ -1,4 +1,4 @@
-# Cantidad de celdas: de 4 a 9
+# Cantidad de celdas: de 3 a 9
 
 La cantidad se elige en la configuración, arriba del selector WiFi/Bluetooth, y vale 9 por defecto. Va ahí y no en el
 inicio del ensayo porque los puertos, los equipos y la calibración ya están ahí, y los platos se conectan antes del ensayo.
@@ -9,6 +9,7 @@ Las cantidades impares llevan una celda sola en la lanza; el resto va de a pares
 
 | Celdas | Lanza | Juegos | Platos | Equipos Bluetooth |
 |---|---|---|---|---|
+| 3 | sí | J1 | 1 a 3 | 2 |
 | 4 | – | J1 y J2 | 2 a 5 | 2 |
 | 5 | sí | J1 y J2 | 1 a 5 | 3 |
 | 6 | – | J1 a J3 | 2 a 7 | 3 |
@@ -22,6 +23,7 @@ Las cantidades impares llevan una celda sola en la lanza; el resto va de a pares
   maniobra. Su configuración se conserva por si se vuelve a una cantidad mayor.
 - **Equipo Bluetooth vinculado a un lugar oculto**: si se elige para otro lugar, se mueve ahí.
 - **Dibujo**: con 8 y 9 celdas, el actual. Para 2 y 3 juegos, dos nuevos del mismo estilo y sin ruedas.
+  Para 1 juego (3 celdas: enganche y un eje, pedido el 30/12/2026), uno con un par de ruedas.
 
 ## Pasos (un PR cada uno, sobre `conexionBLE`)
 
