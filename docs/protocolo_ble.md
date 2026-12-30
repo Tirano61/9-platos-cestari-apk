@@ -100,8 +100,17 @@ Los comandos del canal 1 no cambian. Los del canal 2 son los mismos con un `2`:
 | Enviar cero | `AT+CERO\r\n` | `AT+CERO2\r\n` |
 | Pedir calibracion | `AT+CELDACFG?\r\n` | `AT+CELDACFG2?\r\n` |
 | Respuesta de calibracion | `AT+CELDACFG=...` | `AT+CELDACFG2=...` |
+| Guardar calibracion | `AT+CELDACFG=...\r\n` | `AT+CELDACFG2=...\r\n` |
 
 La respuesta del canal 2 llega por la misma caracteristica que la del canal 1: `ABF2`, no la del peso.
+
+La calibracion se guarda con la misma trama de la respuesta, con los 9 campos en el mismo orden (definido el 30/12/2026).
+Cada canal guarda la suya. Al guardar, el equipo responde `OK\r\n` por `ABF2`, sin decir de que canal, y no se reinicia ni
+corta el BLE. La app no usa ese `OK`: vuelve a pedir la calibracion y la compara con la enviada, que ademas comprueba los
+valores.
+
+Probado el 30/12/2026 en `StOne-2canales` y `StOne-nuevo Ble`: el `OK` llego en unos 100 a 140 ms y el peso siguio llegando
+(43 tramas en 5 s). Cambiar la sensibilidad del canal 2 no toco la del canal 1.
 
 Probado el 29/12/2026 desde la app: en un equipo de dos canales, `AT+CERO2` puso en cero solo la celda del canal 2 y
 `AT+CERO` solo la del canal 1; en uno de un canal, `AT+CERO` puso en cero su celda.
@@ -136,22 +145,19 @@ StOne-2canales, canal 2:  AT+CELDACFG2=4000,6000,2000,0.01,6,200.00,10,2,1000
 StOne-nuevo Ble:          AT+CELDACFG=40000,10000,2040,10.00,15,100.00,10,3,1000
 ```
 
-  Los dos canales de `StOne-2canales` devolvieron los mismos valores: no se sabe si es porque estan configurados igual o
-  porque el canal 2 todavia no tiene calibracion propia.
+  Los dos canales de `StOne-2canales` devolvieron los mismos valores: estan configurados igual, cada uno guarda los suyos.
 
 ### Falta definir con firmware
 No implementar nada de esta lista por suposicion:
 
-1. Comando para **enviar** la calibracion: formato, y como es para cada canal.
-2. Si el canal 2 tiene su propia calibracion guardada (en el equipo de prueba respondio lo mismo que el canal 1).
-3. Si al guardar la calibracion el equipo confirma, y si se reinicia y corta el BLE.
-4. Estabilidad del canal 2: confirmar que `estBalanza2` (observado) es definitivo y usa los mismos valores.
-5. `vbat`: si es una sola para los dos canales, y si esta en voltios entre 3,0 y 4,2 (se observo
+1. Que responde el equipo si la calibracion enviada es invalida (al guardar bien responde `OK`).
+2. Estabilidad del canal 2: confirmar que `estBalanza2` (observado) es definitivo y usa los mismos valores.
+3. `vbat`: si es una sola para los dos canales, y si esta en voltios entre 3,0 y 4,2 (se observo
    `0.00` y `4.85`).
-6. Si `peso2` viene siempre en el equipo de dos canales, y que llega si la celda 2 esta desconectada o falla.
-7. Si el equipo del enganche usa el firmware de un canal, o el de dos sin `peso2`.
-8. Cada cuantos ms se manda el JSON (se observaron unas 8 por segundo) y si puede ser mas seguido.
-9. Si `AT+CERO` y `AT+CERO2` responden algo.
+4. Si `peso2` viene siempre en el equipo de dos canales, y que llega si la celda 2 esta desconectada o falla.
+5. Si el equipo del enganche usa el firmware de un canal, o el de dos sin `peso2`.
+6. Cada cuantos ms se manda el JSON (se observaron unas 8 por segundo) y si puede ser mas seguido.
+7. Si `AT+CERO` y `AT+CERO2` responden algo.
 
 ## Compatibilidad con la app actual
 La app hoy consume principalmente estos parametros:

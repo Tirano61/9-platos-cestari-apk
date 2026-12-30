@@ -20,11 +20,26 @@ void main() {
     expect(cal.completa, false); // no se puede mandar por WiFi
   });
 
+  test('formatear arma la misma trama que se leyo', () {
+    for (final valores in [
+      '4000,6000,2000,0.01,6,200.00,10,2,1000',
+      '40000,10000,2040,10.00,15,100.00,10,3,1000',
+    ]) {
+      expect(CalibracionBleModel.formatear(CalibracionBleModel.parsear(valores)!), valores);
+    }
+  });
+
+  test('formatear sin algun campo lanza', () {
+    const incompleta = CalibracionModel(firmware: FirmwareCalibracion.ble, totalCelda: 6000);
+    expect(() => CalibracionBleModel.formatear(incompleta), throwsStateError);
+  });
+
   for (final (caso, valores) in [
     ('vacia', ''),
     ('un campo de menos', '4000,6000,2000,0.01,6,200.00,10,2'),
     ('un campo de mas', '4000,6000,2000,0.01,6,200.00,10,2,1000,1'),
     ('un campo vacio', '4000,6000,,0.01,6,200.00,10,2,1000'),
+    ('capacidad con decimales', '4000.5,6000,2000,0.01,6,200.00,10,2,1000'),
     ('texto', '4000,6000,2000,x,6,200.00,10,2,1000'),
     ('no finito', 'NaN,6000,2000,0.01,6,200.00,10,2,1000'),
     ('entero con decimales', '4000,6000,2000.5,0.01,6,200.00,10,2,1000'),
