@@ -57,7 +57,7 @@ fvm dart run flutter_launcher_icons         # regenerar icono (assets/icon.png)
 
 Para probar la conexión real hacen falta las balanzas físicas: UDP no se puede simular desde el emulador sin las antenas.
 
-Estado de `flutter analyze` al 06/10/2026: 0 errores, 0 warnings, 2 `info` preexistentes (`file_names` en `homePage.dart` y `SizeScreen.dart`). No introducir nuevos; no hace falta corregir estos salvo que se pida. `flutter test`: 207 tests en verde (30/12/2026).
+Estado de `flutter analyze` al 06/10/2026: 0 errores, 0 warnings, 2 `info` preexistentes (`file_names` en `homePage.dart` y `SizeScreen.dart`). No introducir nuevos; no hace falta corregir estos salvo que se pida. `flutter test`: 211 tests en verde (30/12/2026).
 
 ## Mapa del código (`lib/`)
 
@@ -71,10 +71,11 @@ lib/config/
   platos.dart                      cantidadPlatos = 9 (el maximo), minimoCeldas = 4, platosDeCantidad(c)
                                    (impares: la lanza, plato 1, mas pares; pares: sin plato 1; cada plato
                                    conserva su numero) y nombrePlato(n): 'ENGANCHE', 'J1 IZQ' .. 'J4 DER'.
-                                   Dibujo de la tolva: imagenTolva, proporcionTolva y posicionCelda(n)
-                                   (fracciones x/y donde va el campo de cada celda), esLadoDerecho(n).
+                                   Dibujo de la tolva: DibujoTolva.para(platos) segun los juegos (tolva.png con
+                                   4; tolva_2_juegos.png y tolva_3_juegos.png, sin ruedas): imagen, proporcion y
+                                   posicion(n) (fracciones x/y del campo de cada celda). esLadoDerecho(n).
                                    BLE: equipoBle(n) y canalBle(n) (que equipo y canal traen al plato) y
-                                   cantidadEquiposBle, platosDelEquipo(e) y nombreEquipoBle(e) ('Enganche',
+                                   equiposDe(platos), platosDelEquipo(e) y nombreEquipoBle(e) ('Enganche',
                                    'Juego 1'...). Es el unico lugar con esa relacion.
   SizeScreen.dart                  Singleton SizeScreen.sc(): screenWidth e isMinWidth (>= 420 px,
                                    se usa como "tablet vs telefono").
@@ -196,7 +197,9 @@ lib/Pages/
   Home/homePage.dart               Card con el puerto (o el equipo BLE) y el estado de conexion de cada plato (fila del
                                    enganche, si se usa, + una fila izq/der por juego), boton "Iniciar ensayo" (ruta 'inicioEnsayo'),
                                    engranaje -> DialogConfig, barra inferior (ver ensayos / compartir XLSX).
-  Home/widgets/dialog_config.dart  Selector WiFi / Bluetooth. En WiFi, un InputTextConfig por plato (9 campos con scroll), cada uno con un
+  Home/widgets/dialog_config.dart  Selector de cantidad de celdas (4 a 9; se aplica con OK y conserva puertos y
+                                   equipos de las que no se ven) y selector WiFi / Bluetooth. En WiFi, un
+                                   InputTextConfig por plato en uso (con scroll), cada uno con un
                                    IconButton de calibrar al lado (Icons.tune, key 'calibrar_N') que abre
                                    'calibracion' con el plato, dejando el dialogo abierto debajo. OK ->
                                    HelpersConfig.upDateConfig los guarda y reconecta. En Bluetooth, una fila por
@@ -207,9 +210,9 @@ lib/Pages/
   Home/widgets/dialog_scan_ble.dart  DialogScanBle: lista los equipos BLE cercanos (buscar inyectable) y devuelve
                                    el elegido; los ya vinculados a otro lugar se ven deshabilitados.
   inicio_ensayo/                   InicioEnsayoPage (ruta 'inicioEnsayo'), con scroll: identificacion de la
-                                   tolva (obligatoria), TolvaCapacidades (tolva.png centrado, como mucho 55 %
+                                   tolva (obligatoria), TolvaCapacidades (el DibujoTolva de esos platos, centrado, como mucho 55 %
                                    del ancho y 65 % del alto de pantalla, con un campo en kg por celda a los
-                                   costados, Positioned segun posicionCelda) y umbral (%). Precarga
+                                   costados, Positioned segun DibujoTolva.posicion) y umbral (%). Precarga
                                    PreferenciasEnsayo; Comenzar ensayo valida, avisa las celdas sin
                                    capacidad, guarda, llama iniciarEnsayo y reemplaza la ruta por 'platos'.
   nueve_platos/                    NuevePlatosPage (ruta 'platos', AppBar con la tolva del ensayo; tema verde claro
@@ -353,7 +356,7 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
 - `test/controllers/peso_controller_registro_test.dart`: `iniciarRegistro` / `registrarLectura` / `detenerRegistro` / `limpiarRegistro` de `PesoController` (sin UDP).
 - `test/Providers/calibracion_wifi_test.dart`: `CalibracionWifi` con `MockClient` (lectura clásica, fallback a ESP32 por excepción, 404, JSON inválido y timeout, ESP32 inválido, los dos fallan; envío con la URL del documento y el reset, reset que falla, código ≠ 200 y error de red sin reset, modelo incompleto sin peticiones).
 - `test/widgets/calibracion/calibracion_page_test.dart`: `CalibracionPage` en un teléfono angosto con servicio falso (valores leídos, campo que no vino, sin IP y Reintentar, error de lectura, campo inválido que no envía, envío del modelo editado con botones deshabilitados y relectura, envío fallido, cancelar; por Bluetooth: 9 campos, rangos, envío y cada resultado).
-- `test/widgets/home/dialog_config_test.dart`: `DialogConfig` en un teléfono angosto (un botón de calibrar por plato con su tooltip, cada botón abre `'calibracion'` con su número, al volver el diálogo sigue con los puertos editados sin guardar; en Bluetooth: filas, vincular sin repetir, desvincular, aviso sin permisos y calibrar cada celda solo con lo guardado).
+- `test/widgets/home/dialog_config_test.dart`: `DialogConfig` en un teléfono angosto (un botón de calibrar por plato con su tooltip, cada botón abre `'calibracion'` con su número, al volver el diálogo sigue con los puertos editados sin guardar; en Bluetooth: filas, vincular sin repetir, desvincular, aviso sin permisos y calibrar cada celda solo con lo guardado, mover un equipo que estaba en un lugar oculto; cambio de cantidad).
 - `test/widgets/home/home_page_test.dart`: la tarjeta del Home muestra el puerto por WiFi y el equipo por Bluetooth.
 - `test/helpers/comandos_plato_test.dart`: `ComandosPlato.ipPlato` (IP conocida, `'0'` o vacío, plato no registrado, BLE), cero general por BLE y `enviarCalibracionBle` (cada resultado).
 - `test/helpers/preferencias_ensayo_test.dart`: `PreferenciasEnsayo` con `SharedPreferences.setMockInitialValues` (valores por defecto, guardar y leer, claves).

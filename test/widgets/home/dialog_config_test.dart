@@ -90,7 +90,7 @@ void main() {
     await _abrir(tester);
 
     final campo = find
-        .widgetWithText(TextField, 'Puerto Plato 1-${nombrePlato(1)}')
+        .widgetWithText(TextField, 'Puerto ${nombrePlato(1)}')
         .first;
     await tester.enterText(campo, '9001');
     await tester.tap(_boton(1));
@@ -104,6 +104,39 @@ void main() {
     expect(tester.widget<TextField>(campo).controller!.text, '9001');
     // No se guardo nada: el puerto del controller sigue igual.
     expect(Get.find<ConfigController>().puerto(1).value, '8001');
+  });
+
+  Finder cantidad(int c) =>
+      find.descendant(of: find.byType(SegmentedButton<int>), matching: find.text('$c'));
+
+  testWidgets('la cantidad elegida cambia los puertos y conserva lo editado', (tester) async {
+    await _abrir(tester, alto: 2000);
+    await tester.enterText(find.widgetWithText(TextField, 'Puerto J4 DER'), '9009');
+
+    await tester.tap(cantidad(4));
+    await tester.pumpAndSettle();
+    expect(find.text('Cantidad de celdas: 2 juegos'), findsOneWidget);
+    expect(find.byType(TextField), findsNWidgets(4));
+    expect(find.text('Puerto ENGANCHE'), findsNothing);
+    expect(find.text('Puerto J3 IZQ'), findsNothing);
+
+    await tester.tap(cantidad(9));
+    await tester.pumpAndSettle();
+    expect(find.text('Cantidad de celdas: enganche y 4 juegos'), findsOneWidget);
+    expect(find.byType(TextField), findsNWidgets(9));
+    expect(find.text('9009'), findsOneWidget);
+    // Sin OK no cambia la configuracion.
+    expect(Get.find<ConfigController>().cantidadCeldas.value, 9);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('un plato agregado sin guardar no se puede calibrar', (tester) async {
+    Get.find<ConfigController>().cantidadCeldas.value = 4;
+    await _abrir(tester, alto: 2000);
+    await tester.tap(cantidad(5));
+    await tester.pumpAndSettle();
+    expect(tester.widget<IconButton>(_boton(1)).onPressed, isNull);
+    expect(tester.widget<IconButton>(_boton(2)).onPressed, isNotNull);
   });
 
   group('Bluetooth', () {
@@ -123,7 +156,7 @@ void main() {
       expect(find.text('Enganche'), findsOneWidget);
       expect(find.text('Juego 1: J1 IZQ y J1 DER'), findsOneWidget);
       expect(find.text('Juego 4: J4 IZQ y J4 DER'), findsOneWidget);
-      expect(find.text('Sin vincular'), findsNWidgets(cantidadEquiposBle));
+      expect(find.text('Sin vincular'), findsNWidgets(5));
       expect(tester.takeException(), isNull);
     });
 
@@ -132,7 +165,7 @@ void main() {
         ..tipoConexion.value = TipoConexion.ble
         ..equiposBle.add(
             const EquipoBleModel(equipo: 1, direccion: 'AA:01', nombre: 'Equipo A'));
-      await _abrir(tester, buscarEquipos: () => Stream.value(vistos));
+      await _abrir(tester, alto: 1200, buscarEquipos: () => Stream.value(vistos));
       expect(find.text('Equipo A\nAA:01'), findsOneWidget);
 
       await tester.tap(buscar(2));
@@ -153,6 +186,30 @@ void main() {
 
       // Sin OK no cambia la configuracion.
       expect(config.equiposBle.single.direccion, 'AA:01');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('un equipo de un lugar oculto se puede elegir, y se mueve', (tester) async {
+      Get.find<ConfigController>()
+        ..cantidadCeldas.value = 4
+        ..tipoConexion.value = TipoConexion.ble
+        ..equiposBle.add(
+            const EquipoBleModel(equipo: 1, direccion: 'AA:01', nombre: 'Equipo A'));
+      await _abrir(tester, alto: 1200, buscarEquipos: () => Stream.value(vistos));
+      expect(find.text('Enganche'), findsNothing);
+      expect(find.text('Sin vincular'), findsNWidgets(2));
+
+      await tester.tap(buscar(2));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Equipo A'));
+      await tester.pumpAndSettle();
+      expect(find.text('Equipo A\nAA:01'), findsOneWidget);
+
+      // Al volver a 9, el enganche quedo libre.
+      await tester.tap(cantidad(9));
+      await tester.pumpAndSettle();
+      expect(find.text('Equipo A\nAA:01'), findsOneWidget);
+      expect(find.byKey(const ValueKey('desvincular_1')), findsNothing);
       expect(tester.takeException(), isNull);
     });
 
