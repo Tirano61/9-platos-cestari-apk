@@ -29,7 +29,7 @@ Las cantidades impares llevan una celda sola en la lanza; el resto va de a pares
    `ConfigController.platosActivos` y conexión solo de los activos. Sin cambios visibles.
 2. **`ensayoCeldasActivas`** (hecho): Home, inicio de ensayo, pesaje, total, estático, maniobra, cero general, preferencias y Excel
    usan solo los platos activos. Con 9 se ve igual.
-3. **`selectorCantidadCeldas`**: selector en `DialogConfig` y dibujos nuevos. Va después del 2 para que cada merge deje la
+3. **`selectorCantidadCeldas`** (hecho): selector en `DialogConfig` y dibujos nuevos. Va después del 2 para que cada merge deje la
    app usable.
 4. **`manualCantidadCeldas`**: manual, capturas, `CLAUDE.md` y versión `1.2.0+3`.
 
@@ -42,5 +42,6 @@ Las cantidades impares llevan una celda sola en la lanza; el resto va de a pares
 
 ## Verificación final
 
-- Pasar de 9 a 5, a 4 y volver a 9 sin perder la configuración, con una maniobra en cada una.
-- Antes del PR a `main`, además, lo pendiente de [plan_ble.md](plan_ble.md#falta-antes-del-pr-a-main).
+- [x] Pasar de 9 a 5, a 4 y volver a 9 sin perder la configuración, con una maniobra en 5 y en 4. Hecho en la tablet el
+  30/12/2026, con dos equipos Bluetooth (3 celdas con peso).
+- [ ] Antes del PR a `main`, además, lo pendiente de [plan_ble.md](plan_ble.md#falta-antes-del-pr-a-main).

@@ -37,29 +37,45 @@ const List<String> nombresPlatos = [
 /// Nombre del plato [plato] (1..cantidadPlatos).
 String nombrePlato(int plato) => nombresPlatos[plato - 1];
 
-/// Dibujo de la tolva vista desde arriba, con la lanza y el enganche arriba.
-const String imagenTolva = 'assets/tolva.png';
+/// Dibujo de la tolva vista desde arriba, con la lanza y el enganche arriba, y
+/// donde va el campo de cada plato, en fracciones del ancho (x) y del alto (y).
+class DibujoTolva {
+  const DibujoTolva._(this.imagen, this.alto, this._yJuegos);
 
-/// Ancho / alto de [imagenTolva] (1000 x 2868 px).
-const double proporcionTolva = 1000 / 2868;
+  /// El dibujo para [platos] (ver [platosDeCantidad]): cambia con los juegos.
+  factory DibujoTolva.para(Iterable<int> platos) => switch (platosIzq(platos).length) {
+        2 => _dosJuegos,
+        3 => _tresJuegos,
+        _ => _cuatroJuegos,
+      };
 
-/// Donde va el campo de cada plato sobre [imagenTolva], en fracciones del
-/// ancho (x) y del alto (y) de la imagen. El indice 0 es el plato 1.
-///
-/// En el enganche y el lado izq el campo termina en x (queda a la izquierda);
-/// en el lado der empieza en x (queda a la derecha). En y queda centrado.
-/// Los izq/der van al borde exterior de las ruedas, asi el campo no tapa el
-/// dibujo. Se ajustan viendolas en el telefono.
-const List<({double x, double y})> posicionesCeldas = [
-  (x: 0.40, y: 0.12), // ENGANCHE, junto a la lanza
-  (x: 0.06, y: 0.43), (x: 0.94, y: 0.43), // J1
-  (x: 0.06, y: 0.57), (x: 0.94, y: 0.57), // J2
-  (x: 0.06, y: 0.70), (x: 0.94, y: 0.70), // J3
-  (x: 0.06, y: 0.84), (x: 0.94, y: 0.84), // J4
-];
+  // El de 4 juegos es el de una tolva de 3 ejes. Los otros van sin ruedas: los
+  // juegos no corresponden a los ejes.
+  static const _dosJuegos = DibujoTolva._('assets/tolva_2_juegos.png', 2084, [1233, 1625]);
+  static const _tresJuegos =
+      DibujoTolva._('assets/tolva_3_juegos.png', 2476, [1233, 1625, 2017]);
+  static const _cuatroJuegos = DibujoTolva._('assets/tolva.png', 2868, [1233, 1635, 2008, 2409]);
 
-/// Posicion del campo del plato [plato] (1..cantidadPlatos) sobre [imagenTolva].
-({double x, double y}) posicionCelda(int plato) => posicionesCeldas[plato - 1];
+  final String imagen;
+
+  /// Alto de [imagen] en px; el ancho es siempre [_ancho].
+  final double alto;
+  static const double _ancho = 1000;
+
+  /// Altura en px de cada juego.
+  final List<double> _yJuegos;
+
+  /// Ancho / alto de [imagen].
+  double get proporcion => _ancho / alto;
+
+  /// Posicion del campo de [plato]. En el enganche y el lado izq el campo
+  /// termina en x (queda a la izquierda); en el lado der empieza en x (queda a
+  /// la derecha). En y queda centrado. Van al borde exterior, para no tapar el
+  /// dibujo.
+  ({double x, double y}) posicion(int plato) => plato == 1
+      ? (x: 0.40, y: 344 / alto) // junto a la lanza
+      : (x: esLadoDerecho(plato) ? 0.94 : 0.06, y: _yJuegos[plato ~/ 2 - 1] / alto);
+}
 
 /// true en los platos del lado derecho (3, 5, 7, 9).
 bool esLadoDerecho(int plato) => plato > 1 && plato.isOdd;
@@ -80,5 +96,5 @@ List<int> platosDelEquipo(int equipo) => [
 /// Nombre del lugar del equipo BLE [equipo]: 'Enganche', 'Juego 1'...
 String nombreEquipoBle(int equipo) => equipo == 1 ? 'Enganche' : 'Juego ${equipo - 1}';
 
-/// Cantidad de equipos BLE que hacen falta para todos los platos.
-final int cantidadEquiposBle = equipoBle(cantidadPlatos);
+/// Equipos BLE que hacen falta para [platos], en orden.
+Set<int> equiposDe(Iterable<int> platos) => {for (final n in platos) equipoBle(n)};
