@@ -22,8 +22,8 @@ Las cantidades impares llevan una celda sola en la lanza; el resto va de a pares
 - **Las celdas que no se usan se ocultan**: no se conectan, no suman al total, no reciben cero y no se guardan en la
   maniobra. Su configuración se conserva por si se vuelve a una cantidad mayor.
 - **Equipo Bluetooth vinculado a un lugar oculto**: si se elige para otro lugar, se mueve ahí.
-- **Dibujo**: con 8 y 9 celdas, el actual. Para 2 y 3 juegos, dos nuevos del mismo estilo y sin ruedas.
-  Para 1 juego (3 celdas: enganche y un eje, pedido el 30/12/2026), uno con un par de ruedas.
+- **Dibujo**: con 8 y 9 celdas, el actual. Para 1, 2 y 3 juegos, tres nuevos del mismo estilo, con un
+  eje por juego.
 
 ## Pasos (un PR cada uno, sobre `conexionBLE`)
 

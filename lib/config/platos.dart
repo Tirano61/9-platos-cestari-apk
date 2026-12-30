@@ -50,12 +50,12 @@ class DibujoTolva {
         _ => _cuatroJuegos,
       };
 
-  // El de 1 juego es el de una tolva de un eje y el de 4, el de una de 3. Los
-  // otros van sin ruedas: los juegos no siempre corresponden a los ejes.
+  // Con 1 a 3 juegos, cada juego es un eje. El de 4 es el de una tolva de 3
+  // ejes: ahi los juegos no corresponden a los ejes.
   static const _unJuego = DibujoTolva._('assets/tolva_1_juego.png', 1692, [1233]);
-  static const _dosJuegos = DibujoTolva._('assets/tolva_2_juegos.png', 2084, [1233, 1625]);
+  static const _dosJuegos = DibujoTolva._('assets/tolva_2_juegos.png', 2179, [1233, 1720]);
   static const _tresJuegos =
-      DibujoTolva._('assets/tolva_3_juegos.png', 2476, [1233, 1625, 2017]);
+      DibujoTolva._('assets/tolva_3_juegos.png', 2666, [1233, 1720, 2207]);
   static const _cuatroJuegos = DibujoTolva._('assets/tolva.png', 2868, [1233, 1635, 2008, 2409]);
 
   final String imagen;

@@ -15,7 +15,7 @@ App Flutter (Android es el único target real) para pesar una tolva de 3 ejes de
      LADO IZQ             LADO DER
 ```
 
-- Plato 1: enganche. Platos 2..9: 4 **juegos** de celdas izq/der (J1 = 2/3 … J4 = 8/9). Los juegos no corresponden a ejes.
+- Plato 1: enganche. Platos 2..9: 4 **juegos** de celdas izq/der (J1 = 2/3 … J4 = 8/9). En la tolva de 9 celdas, que tiene 3 ejes, los juegos no corresponden a ejes; con 1 a 3 juegos, cada uno es un eje.
 - Cálculos: peso y % de cada plato, subtotal y % de cada juego, lado izq (2+4+6+8) y lado der (3+5+7+9) con su % (`CalculosController`; la pantalla de pesaje ya no los muestra), y total. El enganche no suma a ningún lado.
 - Conexión por **WiFi UDP** (por defecto) o Bluetooth LE, a elegir en la configuración para todos los platos. Por WiFi cada plato emite datagramas a su puerto (8001..8009 por defecto). El cero se manda por TCP a la IP del plato. No hay reset hold. Por BLE hay un equipo por juego (dos celdas) y uno para el enganche: peso, cero y calibración ([docs/plan_ble.md](docs/plan_ble.md)).
 
@@ -72,8 +72,8 @@ lib/config/
                                    (impares: la lanza, plato 1, mas pares; pares: sin plato 1; cada plato
                                    conserva su numero) y nombrePlato(n): 'ENGANCHE', 'J1 IZQ' .. 'J4 DER'.
                                    Dibujo de la tolva: DibujoTolva.para(platos) segun los juegos (tolva.png con
-                                   4; tolva_1_juego.png, de un eje; tolva_2_juegos.png y
-                                   tolva_3_juegos.png, sin ruedas): imagen, proporcion y
+                                   4; tolva_1_juego.png, tolva_2_juegos.png y
+                                   tolva_3_juegos.png, con un eje por juego): imagen, proporcion y
                                    posicion(n) (fracciones x/y del campo de cada celda). esLadoDerecho(n).
                                    BLE: equipoBle(n) y canalBle(n) (que equipo y canal traen al plato) y
                                    equiposDe(platos), platosDelEquipo(e) y nombreEquipoBle(e) ('Enganche',
