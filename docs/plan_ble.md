@@ -114,9 +114,14 @@ Pruebas de Darío con equipos:
 ### Falta antes del PR a `main`
 
 Hecho en la tablet con dos equipos (3 celdas) y la app en debug: vincular, peso, cero, calibración, maniobra completa,
-historial, y pasar a WiFi y volver. El APK release compila, pero no se instaló. Falta:
+historial, y pasar a WiFi y volver.
 
-- [ ] Instalar el **APK release** y conectar por BLE.
+Hecho el 30/12/2026 en una segunda tablet (SKY PAD10MAX, Android 14) con el **APK release**, firmado con la clave de debug
+para conservar los datos: actualización desde la 1.0.1 con un ensayo guardado, permisos, vincular, reconexión al reabrir la
+app, leer la calibración y una maniobra de 1:08.
+
+Falta:
+
 - [ ] Los **5 equipos a la vez**, con una maniobra completa y peso real.
 - [ ] Apagar y prender un equipo: se reconecta solo y conserva la calibración.
 - [ ] Uso prolongado (una jornada de ensayo).
