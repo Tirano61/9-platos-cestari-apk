@@ -45,9 +45,26 @@ class PesoController extends GetxController{
   final RecibirPesoModel pesoModel = RecibirPesoModel();
 
   /// Empieza a recibir, o vuelve a empezar si cambio la configuracion.
-  Future<void> recibirPeso() => _fuente.iniciar(_aplicarLectura);
+  Future<void> recibirPeso() {
+    _recibiendo = true;
+    return _fuente.iniciar(_aplicarLectura);
+  }
+
+  /// Corta la conexion y olvida el ultimo peso (la celda no se usa con la
+  /// cantidad elegida). No se reconecta hasta el proximo [recibirPeso].
+  Future<void> dejarDeRecibir() {
+    _recibiendo = false;
+    estadoConexion = false;
+    contador = 0;
+    pesoModel.reiniciar();
+    return _fuente.detener();
+  }
+
+  bool _recibiendo = false;
 
   void _aplicarLectura(ScaleReading lectura) {
+    // Una lectura que ya venia en camino cuando se dejo de recibir.
+    if (!_recibiendo) return;
     pesoModel.setPeso = lectura.peso;
     pesoModel.setEstable = lectura.estable;
     pesoModel.setTension = lectura.tension;
@@ -114,7 +131,7 @@ class PesoController extends GetxController{
   Timer? timerDato;
 
   Future<void> _tryReconnect() async {
-    if (_isReconnecting) return;
+    if (_isReconnecting || !_recibiendo) return;
     // La fuente sigue lista: el plato esta apagado, no hay que reconectar.
     if (!_fuente.necesitaReconexion) return;
 

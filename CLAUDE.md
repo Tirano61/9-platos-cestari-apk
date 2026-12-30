@@ -57,7 +57,7 @@ fvm dart run flutter_launcher_icons         # regenerar icono (assets/icon.png)
 
 Para probar la conexión real hacen falta las balanzas físicas: UDP no se puede simular desde el emulador sin las antenas.
 
-Estado de `flutter analyze` al 06/10/2026: 0 errores, 0 warnings, 2 `info` preexistentes (`file_names` en `homePage.dart` y `SizeScreen.dart`). No introducir nuevos; no hace falta corregir estos salvo que se pida. `flutter test`: 194 tests en verde (30/12/2026).
+Estado de `flutter analyze` al 06/10/2026: 0 errores, 0 warnings, 2 `info` preexistentes (`file_names` en `homePage.dart` y `SizeScreen.dart`). No introducir nuevos; no hace falta corregir estos salvo que se pida. `flutter test`: 198 tests en verde (30/12/2026).
 
 ## Mapa del código (`lib/`)
 
@@ -66,9 +66,11 @@ Las carpetas viejas usan mayúscula inicial (`Controllers`, `Pages`, `BaseDeDato
 ```
 lib/main.dart                      Bootstrap: Get.put(ConfigController), un PesoController por plato
                                    (tag 'plato1'..'plato9'), carga la config de la DB (o inserta los
-                                   puertos por defecto), arranca recibirPeso() de cada plato, rutas.
+                                   puertos por defecto), conecta los de la cantidad elegida (HelpersConfig.conectarPlatos), rutas.
 lib/config/
-  platos.dart                      cantidadPlatos = 9 y nombrePlato(n): 'ENGANCHE', 'J1 IZQ' .. 'J4 DER'.
+  platos.dart                      cantidadPlatos = 9 (el maximo), minimoCeldas = 4, platosDeCantidad(c)
+                                   (impares: la lanza, plato 1, mas pares; pares: sin plato 1; cada plato
+                                   conserva su numero) y nombrePlato(n): 'ENGANCHE', 'J1 IZQ' .. 'J4 DER'.
                                    Dibujo de la tolva: imagenTolva, proporcionTolva y posicionCelda(n)
                                    (fracciones x/y donde va el campo de cada celda), esLadoDerecho(n).
                                    BLE: equipoBle(n) y canalBle(n) (que equipo y canal traen al plato) y
@@ -80,7 +82,8 @@ lib/config/
 lib/Theme/theme.dart               ThemePlatos.cn (errorColor / positiveColor de los SnackBar).
 lib/Controllers/
   config_controller.dart           Lista de RxString con los puertos: puerto(n) / setPuerto(n, v) /
-                                   setPuertos(lista), cantidadPlatos. Rx tipoConexion y equiposBle;
+                                   setPuertos(lista), cantidadPlatos. Rx tipoConexion, equiposBle y
+                                   cantidadCeldas (platosActivos: los que se conectan);
                                    setConfig(ConfigModel) copia todo. vinculadoBle(equipo): EquipoBleModel o null.
   peso_controller.dart             PesoController(plato: n), uno por plato. Recibe de una FuentePeso
                                    (por defecto FuenteConfigurada; los tests inyectan fuente), actualiza
@@ -261,7 +264,7 @@ Rutas registradas en `main.dart`: `home`, `ensayos`, `platos`, `inicioEnsayo`, `
 2. Cada datagrama pasa por `UdpScaleParser` (`ADC = peso,estable,?,tension` + terminador; se toma lo que sigue al `=`). Las tramas inválidas se descartan con `debugPrint`.
 3. Se actualiza `RecibirPesoModel`: peso, estable, tensión (nivel de batería 1..5), `adreess` = IP de origen, `conexion = true`, `contador = 0`. Si el plato está registrando (maniobra), el peso pasa por `registrarLectura`, que lo suma al `RegistroMaxMin` (los pesos inválidos se saltean). Así se comparan todas las tramas, no solo las que dibuja la pantalla.
 4. Desconexión y reconexión: el timer de 1 s (arranca en `onInit`, se cancela en `onClose`, corre también en el Home) marca desconexión a los 5 s sin datos. Si ya estaba desconectado, llama `_tryReconnect`, que solo reinicia la fuente si `necesitaReconexion` (en UDP, si no hay socket): con el socket abierto, el plato está apagado y no hace falta reabrir. Los 5 s se cuentan desde que termina el intento.
-5. Cambio de puertos: `HelpersConfig.upDateConfig` guarda, actualiza `ConfigController` y `_refreshScaleConnections()` llama `recibirPeso()` de los 9 platos.
+5. Cambio de puertos: `HelpersConfig.upDateConfig` guarda, actualiza `ConfigController` y `conectarPlatos()` conecta los platos activos (`recibirPeso()`) y corta los demás (`dejarDeRecibir()`).
 6. El botón `> 0 <` de `PlatoWidget` llama a `ComandosPlato.enviarCero`, que abre un socket TCP al puerto 80 de la IP del plato (`Conexion.cn`), manda `GET /peso?cero=1` y lo cierra. El número de plato sale del `buttonKeyPlato` ('1'..'9'). Sin IP conocida (el plato nunca mandó datos) no se envía nada. La conexión TCP tiene un timeout de 3 s.
 7. El botón **Cero general** de `BarraEnsayo` llama a `ComandosPlato.enviarCeroGeneral`, que manda `enviarCero(n)` de 1 a 9 **en secuencia** (`Conexion.cn` es un solo socket) y devuelve los platos que fallaron. El botón queda deshabilitado mientras manda, y un SnackBar avisa el resultado (los fallidos por `nombrePlato(n)`).
 8. Cualquier cero que se envió (el de un plato, o el general con al menos un plato OK) llama `EnsayoController.borrarEstatico()`; si había estático, el SnackBar agrega "Volvé a tomar el estático".
@@ -289,17 +292,17 @@ Protocolo en [docs/CALIBRACION_WIFI.md](docs/CALIBRACION_WIFI.md); plan en [docs
 4. **Enviar calibración** valida los 10 campos, pide confirmación (el indicador se reinicia) y llama `CalibracionWifi.enviar`: `/save?<toSaveQuery>` y, con 200, `/save?reset=1`. `capacidad_maxima` no se envía. Con éxito o con error, avisa con un SnackBar y vuelve a leer.
 5. Todas las peticiones tienen timeout de 5 s. Van con `package:http` (no por `Conexion.cn`, que queda solo para el cero).
 
-## Base de datos (sqflite, `platos.db`, versión 5)
+## Base de datos (sqflite, `platos.db`, versión 6)
 
 `onCreate` crea todo el esquema. `onUpgrade` con `oldVersion < 2` crea las tablas de ensayos (la v1 solo tenía
 `tconfig` y las pesadas) y con `oldVersion < 3` hace `DROP TABLE IF EXISTS` de `tpesadas_9platos` y `tpesadas_base`
 (las pesadas de la app vieja se pierden; `tconfig` se conserva). Con `oldVersion < 4` agrega a `tconfig` las columnas
 `platoN` que falten (`DBconfig.completarColumnas`, con el puerto por defecto): una base creada en v1 tenía la tabla de 4
-platos y el `UPDATE` de la configuración fallaba con "no such column: plato5". Con `oldVersion < 5` agrega `tipo_conexion` a `tconfig` (en `udp`) y crea `tequipos_ble`.
+platos y el `UPDATE` de la configuración fallaba con "no such column: plato5". Con `oldVersion < 5` agrega `tipo_conexion` a `tconfig` (en `udp`) y crea `tequipos_ble`; con `oldVersion < 6` agrega `cantidad_celdas` (en 9).
 
 | Tabla | Contenido |
 |---|---|
-| `tconfig` | Una sola fila (`id = 1`): `plato1..plato9` con los puertos (por defecto 8001..8009) y `tipo_conexion` (`udp` o `ble`). |
+| `tconfig` | Una sola fila (`id = 1`): `plato1..plato9` con los puertos (por defecto 8001..8009), `tipo_conexion` (`udp` o `ble`) y `cantidad_celdas` (4 a 9). |
 | `tequipos_ble` | Una fila por equipo BLE vinculado: `equipo` (PK), `direccion` (MAC, única), `nombre`. Se reemplaza entera al guardar la configuración, en la misma transacción. |
 | `tensayos` | `id`, `tolva`, `fecha` (dd/MM/yyyy, la de la primera maniobra), `created_at` (ISO 8601). |
 | `tmaniobras` | `id`, `ensayo_id` (FK a `tensayos` `ON DELETE CASCADE`, con índice), `numero`, `hora_inicio` / `hora_fin` (HH:mm:ss), `duracion_ms`, `umbral` (copiado del ensayo). |
@@ -323,6 +326,7 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
 
 - `test/controllers/calculos_9platos_test.dart`: total, subtotal de juego, porcentajes de plato, juego y lado, total cero y pesos inválidos.
 - `test/BaseDeDatos/settings/db_config_test.dart`: SQL de `DBconfig.completarColumnas` (tabla de 4 platos y tabla completa) y de `tipo_conexion`.
+- `test/config/platos_cantidad_test.dart`: platos que se usan con cada cantidad de celdas.
 - `test/config/platos_ble_test.dart`: equipo y canal BLE de cada plato.
 - `test/data/ble/ble_scale_parser_test.dart`: `BleScaleParser` (uno y dos canales, pesos nulos o no numéricos, `estBalanza`, tramas que no son JSON de peso).
 - `test/data/ble/servicio_ble_test.dart`: `ServicioBle` y `FuenteBle` con un enlace falso (conexión compartida, de a un equipo, falta de `peso2`, equipo mudo, corte, intentos descartados, intercambio de direcciones, comando de cero de cada canal y casos en que no se envía; pedido de calibración: cada canal, respuesta partida y sin respuesta; envío de la calibración) y con el timer de `PesoController`.
@@ -379,5 +383,6 @@ Ya no hay pesadas (se quitaron en el paso 13 del plan de ensayo): solo se guarda
   pantalla de calibración y botón en la configuración). Se implementa de a un paso por PR.
 - `docs/protocolo_ble.md`: protocolo BLE (UUID, JSON de peso, comandos AT), lo definido para los equipos de dos canales y
   la lista de lo que falta definir con el equipo de firmware.
+- `docs/plan_cantidad_celdas.md`: plan **en curso** para elegir de 4 a 9 celdas (pasos, un PR cada uno).
 - `docs/plan_ble.md`: plan de la conexión por BLE (pasos 1 a 8 hechos) y lo que falta probar antes de pasar a `main`. Se implementa de a un paso por PR; leer el paso pedido
   antes de empezar.

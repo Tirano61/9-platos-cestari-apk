@@ -88,6 +88,28 @@ void main() {
     controller.onClose();
   });
 
+  testWidgets('dejarDeRecibir olvida el peso y no reconecta hasta recibirPeso', (tester) async {
+    await arrancar();
+    fuente.mandar('1500.00');
+    fuente.necesitaReconexion = true;
+    await controller.dejarDeRecibir();
+    expect(fuente.detenida, true);
+
+    // Una lectura que venia en camino no lo revive.
+    fuente.mandar('1600.00');
+    final modelo = controller.pesoModel;
+    expect((modelo.peso, modelo.estable, modelo.tension, modelo.adreess, modelo.conexion),
+        ('0', '0', 0, '0', false));
+    await pasar(tester, 15);
+    expect(fuente.inicios, 1);
+
+    await controller.recibirPeso();
+    fuente.mandar('1700.00');
+    expect(modelo.peso, '1700.00');
+    expect(modelo.conexion, true);
+    controller.onClose();
+  });
+
   testWidgets('Al cerrar detiene la fuente y el timer', (tester) async {
     await arrancar();
     fuente.necesitaReconexion = true;

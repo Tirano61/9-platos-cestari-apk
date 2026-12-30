@@ -1,6 +1,22 @@
 /// Disposicion de los platos de la tolva: el plato 1 es el enganche y
 /// los platos 2..9 son 4 juegos de celdas izq/der (J1 = 2/3 ... J4 = 8/9).
+///
+/// Es el maximo: los que se usan dependen de la cantidad de celdas elegida en
+/// la configuracion (ver [platosDeCantidad] y ConfigController.platosActivos).
 const int cantidadPlatos = 9;
+
+/// Cantidad de celdas mas chica que se puede elegir.
+const int minimoCeldas = 4;
+
+/// Platos que se usan con [cantidad] celdas (minimoCeldas..cantidadPlatos). Las
+/// impares llevan una celda sola en la lanza (plato 1); el resto va de a pares.
+///
+/// Cada plato conserva su numero: con 4 son 2..5, no 1..4. Asi no se mezclan
+/// los puertos, los equipos, las capacidades ni el historial.
+List<int> platosDeCantidad(int cantidad) => [
+      if (cantidad.isOdd) 1,
+      for (var n = 2; n <= cantidad ~/ 2 * 2 + 1; n++) n,
+    ];
 
 /// Nombre de cada plato: el indice 0 es el plato 1.
 const List<String> nombresPlatos = [

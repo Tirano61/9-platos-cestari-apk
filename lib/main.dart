@@ -1,5 +1,6 @@
 import 'package:nueve_platos_cestari/BaseDeDatos/connections/db_conexion.dart';
 import 'package:nueve_platos_cestari/BaseDeDatos/helpers/settings/first_data.dart';
+import 'package:nueve_platos_cestari/BaseDeDatos/helpers/settings/helpers_config.dart';
 import 'package:nueve_platos_cestari/BaseDeDatos/services/settings/service_config.dart';
 import 'package:nueve_platos_cestari/Controllers/config_controller.dart';
 import 'package:nueve_platos_cestari/Controllers/ensayo_controller.dart';
@@ -41,15 +42,14 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   final puertos =  Get.put(ConfigController());
   final ensayo = Get.put(EnsayoController());
-  late final List<PesoController> platos;
 
   @override
   void initState() {
     super.initState();
-    platos = [
-      for (var n = 1; n <= puertos.cantidadPlatos; n++)
-        Get.put(PesoController(plato: n), tag: 'plato$n'),
-    ];
+    // Uno por plato posible; se conectan solo los de la cantidad elegida.
+    for (var n = 1; n <= puertos.cantidadPlatos; n++) {
+      Get.put(PesoController(plato: n), tag: 'plato$n');
+    }
     getConfig();
     
     FlutterNativeSplash.remove();
@@ -72,9 +72,7 @@ class _MyAppState extends State<MyApp> {
       puertos.setConfig(resp[0]);
     }
 
-    for (final plato in platos) {
-      plato.recibirPeso();
-    }
+    HelpersConfig.conectarPlatos();
   }
 
   @override
