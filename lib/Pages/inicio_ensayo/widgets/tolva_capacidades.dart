@@ -12,7 +12,10 @@ import 'package:nueve_platos_cestari/config/theme.dart';
 /// campos tengan lugar a los costados. La posicion de cada campo sale de
 /// [posicionCelda], asi queda en su lugar con cualquier tamaño de pantalla.
 class TolvaCapacidades extends StatelessWidget {
-  const TolvaCapacidades({super.key, required this.capacidades});
+  const TolvaCapacidades({super.key, required this.platos, required this.capacidades});
+
+  /// Platos con campo (los que se usan).
+  final List<int> platos;
 
   /// Un controller por plato (indice 0 = plato 1).
   final List<TextEditingController> capacidades;
@@ -48,7 +51,7 @@ class TolvaCapacidades extends StatelessWidget {
                 height: altoDibujo,
                 child: Image.asset(imagenTolva, fit: BoxFit.contain),
               ),
-              for (var n = 1; n <= cantidadPlatos; n++)
+              for (final n in platos)
                 _campo(n, ancho, margen, anchoDibujo, altoDibujo, anchoCampo),
             ],
           ),
